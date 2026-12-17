@@ -120,7 +120,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0">{children}</main>
+        <main className="flex-1 min-w-0 animate-fade-in-up">{children}</main>
       </div>
     </div>
   );

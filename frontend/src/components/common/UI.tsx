@@ -2,9 +2,12 @@ import React from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, Inbox, Loader2, X } from 'lucide-react';
 
 export const LoadingSpinner: React.FC<{ label?: string }> = ({ label = 'Loading...' }) => (
-  <div className="flex flex-col items-center justify-center py-12 text-slate-500">
-    <Loader2 className="h-8 w-8 animate-spin text-forest-600 mb-3" />
-    <p className="text-sm font-medium">{label}</p>
+  <div className="flex flex-col items-center justify-center py-14 text-slate-500">
+    <div className="relative flex h-12 w-12 items-center justify-center mb-3">
+      <div className="absolute inset-0 rounded-full border-2 border-forest-100" />
+      <Loader2 className="h-9 w-9 animate-spin text-forest-600" />
+    </div>
+    <p className="text-sm font-medium tracking-tight">{label}</p>
   </div>
 );
 
@@ -71,14 +74,16 @@ export const StatCard: React.FC<{
   subtitle?: string;
   icon: React.ReactNode;
 }> = ({ title, value, subtitle, icon }) => (
-  <div className="card p-5">
+  <div className="card-interactive p-5">
     <div className="flex items-start justify-between gap-3">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</p>
-        <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
+        <p className="mt-2 font-display text-2xl font-bold text-slate-900">{value}</p>
         {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
       </div>
-      <div className="rounded-lg bg-forest-50 p-2.5 text-forest-700">{icon}</div>
+      <div className="rounded-xl bg-gradient-to-br from-forest-50 to-emerald-50 p-2.5 text-forest-700 ring-1 ring-forest-100">
+        {icon}
+      </div>
     </div>
   </div>
 );

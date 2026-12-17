@@ -4,24 +4,74 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-800;
+    @apply bg-slate-50 text-slate-800 font-sans;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-forest-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-forest-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-forest-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest-800 hover:shadow-md hover:shadow-forest-900/15 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-forest-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-forest-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300/90 bg-white/95 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-forest-300 hover:bg-slate-50 hover:text-forest-800 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-forest-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
   }
   .input-field {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-forest-600 focus:outline-none focus:ring-2 focus:ring-forest-500/20;
+    @apply w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 focus:border-forest-600 focus:outline-none focus:ring-4 focus:ring-forest-500/15;
   }
   .card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-shadow duration-300;
+  }
+  .card-interactive {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-forest-300/80 hover:shadow-lg hover:shadow-forest-900/5;
+  }
+  .glass-panel {
+    @apply rounded-2xl border border-white/60 bg-white/75 backdrop-blur-xl shadow-lg shadow-forest-950/5;
+  }
+  .glass-dark {
+    @apply rounded-2xl border border-white/10 bg-white/[0.06] backdrop-blur-xl shadow-xl shadow-black/20;
+  }
+}
+
+/* Architectural subtle grids & organic mesh gradients */
+.bg-grid-architectural {
+  background-image:
+    linear-gradient(to right, rgba(22, 82, 53, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 82, 53, 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.bg-dot-matrix {
+  background-image: radial-gradient(rgba(22, 82, 53, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.mesh-hero {
+  background:
+    radial-gradient(at 12% 18%, rgba(16, 185, 129, 0.16) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(22, 82, 53, 0.14) 0px, transparent 50%),
+    radial-gradient(at 52% 88%, rgba(213, 235, 221, 0.55) 0px, transparent 55%),
+    linear-gradient(180deg, #f4faf6 0%, #ffffff 100%);
+}
+
+.mesh-dark-forest {
+  background:
+    radial-gradient(at 15% 20%, rgba(16, 185, 129, 0.22) 0px, transparent 50%),
+    radial-gradient(at 85% 80%, rgba(39, 127, 82, 0.28) 0px, transparent 55%),
+    linear-gradient(160deg, #092217 0%, #0f3624 52%, #13422b 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

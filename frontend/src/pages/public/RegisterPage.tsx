@@ -71,8 +71,9 @@ export const RegisterPage: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
-        <div className="card w-full max-w-2xl p-6 sm:p-8">
+      <div className="relative flex flex-1 items-center justify-center px-4 py-10 mesh-hero overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 bg-grid-architectural opacity-60" />
+        <div className="glass-panel relative w-full max-w-2xl p-6 sm:p-8 animate-fade-in-up">
           <h1 className="text-2xl font-bold text-slate-900">Create Your RecycleConnect Account</h1>
           <p className="mt-1 text-sm text-slate-500">Choose your role in the recyclable material value chain.</p>
 

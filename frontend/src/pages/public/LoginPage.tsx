@@ -47,8 +47,9 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
-      <div className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="card w-full max-w-md p-8">
+      <div className="relative flex flex-1 items-center justify-center px-4 py-12 mesh-hero overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 bg-grid-architectural opacity-60" />
+        <div className="glass-panel relative w-full max-w-md p-8 animate-fade-in-up">
           <div className="text-center mb-6">
             <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-forest-700 text-white">
               <Leaf className="h-6 w-6" />

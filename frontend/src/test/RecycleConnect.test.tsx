@@ -140,7 +140,7 @@ describe('RecycleConnect Frontend Suite', () => {
 
   it('renders landing page with live categories, materials, and database stats', async () => {
     renderApp(['/']);
-    expect(await screen.findByText(/Turn Recyclable Materials into Reliable Value/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Turn Recyclable Materials into Reliable Value/i })).toBeInTheDocument();
     expect(await screen.findByText('Clean Clear PET Bottles')).toBeInTheDocument();
     expect(await screen.findByText('4,250 kg')).toBeInTheDocument();
   });
