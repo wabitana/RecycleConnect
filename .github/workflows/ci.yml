@@ -116,9 +116,15 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Validate Compose configuration
+        env:
+          DB_URL: jdbc:postgresql://example.neon.tech/recycleconnect?sslmode=require
+          DB_USERNAME: ci_user
+          DB_PASSWORD: ci_password
+          FRONTEND_ORIGIN: http://localhost:5173
         run: |
           docker compose config -q
           docker compose -f docker-compose.yml -f docker-compose.neon.yml config -q
+          docker compose -f docker-compose.prod.yml config -q
 
       - name: Build backend Docker image
         uses: docker/build-push-action@v6

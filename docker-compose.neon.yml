@@ -5,7 +5,7 @@ services:
     profiles: ["local-db-disabled"]
 
   backend:
-    depends_on: {}
+    depends_on: !reset {}
     environment:
       DB_URL: ${DB_URL}
       DB_USERNAME: ${DB_USERNAME}
