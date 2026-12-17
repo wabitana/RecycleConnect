@@ -1,0 +1,97 @@
+# REST API Documentation
+
+All responses use a consistent JSON envelope:
+
+```json
+{
+  "success": true,
+  "message": "Human-readable status message",
+  "data": {},
+  "errors": null
+}
+```
+
+Validation failures return `422 Unprocessable Entity` with a field-keyed `errors` map. Authenticated `POST`/`PUT`/`DELETE` endpoints require a valid session cookie (`RC_SESSION`) and `X-CSRF-Token` header.
+
+## Health & Public Endpoints
+
+- `GET /api/health` — Database & service health status (`200` UP / `503` DEGRADED).
+- `GET /api/public/stats` — Real-time public counts (`availableMaterials`, `verifiedCompanies`, `completedCollections`, `totalRecycledQuantity`).
+- `GET /api/public/announcements` — Active platform announcements.
+
+## Authentication (`/api/auth/*`)
+
+- `POST /api/auth/register` — Register `MATERIAL_OWNER`, `INDIVIDUAL_COLLECTOR`, or `RECYCLING_COMPANY` (`201`).
+- `POST /api/auth/login` — Authenticate with email/password, establish `HttpSession`, issue `XSRF-TOKEN` (`200`).
+- `POST /api/auth/logout` — Invalidate session (`200`).
+- `GET /api/auth/me` — Return authenticated user + company summary + CSRF token (`200` / `401`).
+- `GET /api/auth/csrf` — Issue CSRF token (`200`).
+- `POST /api/auth/forgot-password` — Generate SHA-256 hashed reset token (`200`).
+- `POST /api/auth/reset-password` — Reset password with valid token (`200`).
+
+## Users (`/api/users/*`)
+
+- `GET /api/users/me` — Current user profile.
+- `PUT /api/users/me` — Update personal profile.
+- `GET /api/users/{id}` — Public non-sensitive profile summary.
+
+## Materials (`/api/materials/*`)
+
+- `GET /api/materials` — Paginated search (`search`, `categoryId`, `city`, `minPrice`, `maxPrice`, `minQuantity`, `quality`, `pricingType`, `availabilityStatus`, `sortBy`, `page`, `pageSize`).
+- `GET /api/materials/categories` — List material categories (`?activeOnly=true|false`).
+- `GET /api/materials/{id}` — Material details + images.
+- `GET /api/materials/my-listings` — Authenticated owner's listings.
+- `POST /api/materials` — Create material (`MATERIAL_OWNER`).
+- `PUT /api/materials/{id}` — Update owned listing (`MATERIAL_OWNER` / `ADMIN`).
+- `DELETE /api/materials/{id}` — Soft-remove owned listing if no active reservations (`MATERIAL_OWNER` / `ADMIN`).
+- `POST /api/materials/{id}/images` — Multipart upload of material images (`images` field).
+- `DELETE /api/materials/{id}/images/{imageId}` — Remove an image.
+
+## Requests & Transactions (`/api/requests/*`)
+
+- `POST /api/requests` — Submit request (`INDIVIDUAL_COLLECTOR` or `VERIFIED` `RECYCLING_COMPANY`).
+- `GET /api/requests/my-requests` — Requester's submitted requests (`status`, `page`, `pageSize`).
+- `GET /api/requests/incoming` — Owner's incoming requests (`status`, `page`, `pageSize`).
+- `GET /api/requests/transactions` — User's transaction history.
+- `GET /api/requests/{id}` — Request details (participants or `ADMIN` only).
+- `PUT /api/requests/{id}/accept` — Owner accepts request & atomically reserves quantity (`SELECT ... FOR UPDATE`).
+- `PUT /api/requests/{id}/reject` — Owner rejects `PENDING` request.
+- `PUT /api/requests/{id}/ready` — Owner marks `ACCEPTED` request `READY_FOR_COLLECTION`.
+- `PUT /api/requests/{id}/complete` — Owner confirms `READY_FOR_COLLECTION` -> `COMPLETED`.
+- `PUT /api/requests/{id}/cancel` — Authorized participant cancels request (restores reserved quantity if `ACCEPTED`/`READY_FOR_COLLECTION`).
+
+## Recycling Companies (`/api/companies/*`)
+
+- `POST /api/companies/register` — Create company profile (`RECYCLING_COMPANY`).
+- `GET /api/companies/me` — Get own company profile & documents.
+- `PUT /api/companies/me` — Update company profile.
+- `POST /api/companies/documents` — Multipart document upload (`file`, `documentType`).
+- `GET /api/companies/verification-status` — Current verification status & rejection reason.
+
+## Notifications, Messaging & Reports
+
+- `GET /api/notifications` — List notifications & `unreadCount`.
+- `PUT /api/notifications/{id}/read` — Mark notification read.
+- `PUT /api/notifications/read-all` — Mark all notifications read.
+- `GET /api/conversations` — List participant conversations.
+- `GET /api/conversations/{id}/messages` — Load messages & mark incoming read (participants/`ADMIN` only).
+- `POST /api/conversations/{id}/messages` — Send message in conversation.
+- `POST /api/reports` — Submit report against `MATERIAL`, `USER`, `COMPANY`, or `REQUEST`.
+
+## Files (`/api/files/*`)
+
+- `GET /api/files/materials/{filename}` — Public material image stream.
+- `GET /api/files/company-docs/{filename}` — Authenticated & authorized private document stream (owning company or `ADMIN` only).
+
+## Administration (`/api/admin/*` — `ADMIN` only)
+
+- `GET /api/admin/dashboard` — Real DB metrics + category/location/status/growth analytics + recent activity.
+- `GET /api/admin/users` | `PUT /api/admin/users/{id}/status`
+- `GET /api/admin/companies` | `PUT /api/admin/companies/{id}/review` (and `/approve`, `/reject`, `/suspend`)
+- `GET /api/admin/materials` | `PUT /api/admin/materials/{id}/moderate`
+- `GET /api/admin/requests`
+- `POST /api/admin/categories` | `PUT /api/admin/categories/{id}`
+- `GET /api/admin/reports` | `PUT /api/admin/reports/{id}/resolve`
+- `GET /api/admin/audit-logs`
+- `GET /api/admin/settings` | `PUT /api/admin/settings`
+- `GET /api/admin/announcements` | `POST /api/admin/announcements`

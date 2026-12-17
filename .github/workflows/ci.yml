@@ -1,0 +1,141 @@
+name: RecycleConnect CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-test-and-package:
+    name: Backend Test & WAR Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run JUnit 5 & Mockito tests
+        run: mvn -B test
+
+      - name: Package Tomcat WAR
+        run: mvn -B -DskipTests package
+
+      - name: Upload WAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: recycleconnect-war
+          path: backend/target/recycleconnect.war
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/target/surefire-reports/
+
+  postgres-schema-check:
+    name: PostgreSQL 16 Schema & Migration Verification
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: recycleconnect
+          POSTGRES_USER: recycleconnect
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply PostgreSQL schema and seed migrations
+        env:
+          PGPASSWORD: ci_password
+        run: |
+          psql -h localhost -U recycleconnect -d recycleconnect -v ON_ERROR_STOP=1 -f database/schema.sql
+          psql -h localhost -U recycleconnect -d recycleconnect -v ON_ERROR_STOP=1 -f database/migrations/V2__seed_categories_and_settings.sql
+          psql -h localhost -U recycleconnect -d recycleconnect -c "SELECT COUNT(*) AS roles_count FROM roles; SELECT COUNT(*) AS categories_count FROM material_categories;"
+
+  frontend-test-and-build:
+    name: Frontend Test & Vite Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package.json
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run Vitest tests
+        run: npm test
+
+      - name: TypeScript check and Vite production build
+        run: npm run build
+
+      - name: Upload frontend dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: recycleconnect-frontend-dist
+          path: frontend/dist/
+
+  docker-compose-verify:
+    name: Docker Build & Compose Validation
+    runs-on: ubuntu-latest
+    needs: [backend-test-and-package, postgres-schema-check, frontend-test-and-build]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Validate Compose configuration
+        run: |
+          docker compose config -q
+          docker compose -f docker-compose.yml -f docker-compose.neon.yml config -q
+
+      - name: Build backend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: false
+          tags: recycleconnect-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build frontend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: false
+          build-args: |
+            VITE_API_BASE_URL=/api
+          tags: recycleconnect-frontend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

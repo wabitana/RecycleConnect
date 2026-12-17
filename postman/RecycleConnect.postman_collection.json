@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "RecycleConnect API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Full-stack REST API collection for RecycleConnect (Java Servlets + Neon PostgreSQL)"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "csrfToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Auth - Register Material Owner",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Abebe Kebede\",\n  \"email\": \"abebe@example.et\",\n  \"password\": \"Recycle2026\",\n  \"role\": \"MATERIAL_OWNER\",\n  \"phone\": \"+251911000111\",\n  \"city\": \"Addis Ababa\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"abebe@example.et\",\n  \"password\": \"Recycle2026\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Auth - Me",
+      "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+    },
+    {
+      "name": "Materials - List Categories",
+      "request": { "method": "GET", "url": "{{baseUrl}}/materials/categories" }
+    },
+    {
+      "name": "Materials - Search",
+      "request": { "method": "GET", "url": "{{baseUrl}}/materials?city=Addis&page=1&pageSize=12" }
+    },
+    {
+      "name": "Materials - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": 1,\n  \"title\": \"Sorted PET Bottles\",\n  \"description\": \"Clean compressed PET bottles ready for pickup\",\n  \"quantity\": 500,\n  \"unit\": \"kg\",\n  \"quality\": \"HIGH\",\n  \"condition\": \"BALED\",\n  \"pricingType\": \"FIXED_PRICE\",\n  \"expectedPrice\": 42,\n  \"currency\": \"ETB\",\n  \"city\": \"Addis Ababa\"\n}"
+        },
+        "url": "{{baseUrl}}/materials"
+      }
+    },
+    {
+      "name": "Requests - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"materialId\": 1,\n  \"requestedQuantity\": 200,\n  \"proposedPrice\": 8000,\n  \"currency\": \"ETB\",\n  \"requestType\": \"PURCHASE\",\n  \"message\": \"Ready for pickup tomorrow.\"\n}"
+        },
+        "url": "{{baseUrl}}/requests"
+      }
+    },
+    {
+      "name": "Requests - Accept",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/requests/1/accept"
+      }
+    },
+    {
+      "name": "Admin - Dashboard",
+      "request": { "method": "GET", "url": "{{baseUrl}}/admin/dashboard" }
+    }
+  ]
+}

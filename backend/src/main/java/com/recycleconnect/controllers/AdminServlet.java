@@ -1,0 +1,175 @@
+package com.recycleconnect.controllers;
+
+import com.recycleconnect.dto.MaterialFilter;
+import com.recycleconnect.enums.AccountStatus;
+import com.recycleconnect.enums.MaterialAvailability;
+import com.recycleconnect.enums.ReportStatus;
+import com.recycleconnect.enums.UserRole;
+import com.recycleconnect.enums.VerificationStatus;
+import com.recycleconnect.exceptions.NotFoundException;
+import com.recycleconnect.models.User;
+import com.recycleconnect.utils.JsonUtil;
+import com.recycleconnect.validators.InputValidator;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@WebServlet(urlPatterns = {"/api/admin/*"})
+public class AdminServlet extends BaseServlet {
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        handle(resp, () -> {
+            requireRole(req, UserRole.ADMIN);
+            String path = req.getPathInfo() != null ? req.getPathInfo() : "";
+            int page = getIntParam(req, "page", 1);
+            int pageSize = getIntParam(req, "pageSize", 20);
+            var adminService = registry(req).getAdminService();
+
+            switch (path) {
+                case "/dashboard" -> JsonUtil.writeSuccess(resp, 200, "Admin dashboard statistics",
+                        adminService.getDashboardStats());
+                case "/users" -> JsonUtil.writeSuccess(resp, 200, "Users list",
+                        adminService.listUsers(req.getParameter("search"), req.getParameter("role"), req.getParameter("status"), page, pageSize));
+                case "/companies" -> JsonUtil.writeSuccess(resp, 200, "Companies list",
+                        adminService.listCompanies(req.getParameter("search"), req.getParameter("status"), page, pageSize));
+                case "/materials" -> {
+                    MaterialFilter filter = new MaterialFilter();
+                    filter.setSearch(req.getParameter("search"));
+                    filter.setCategoryId(getLongParam(req, "categoryId"));
+                    filter.setCity(req.getParameter("city"));
+                    filter.setAvailabilityStatus(req.getParameter("status"));
+                    filter.setPage(page);
+                    filter.setPageSize(pageSize);
+                    JsonUtil.writeSuccess(resp, 200, "Materials moderation list", adminService.listAllMaterials(filter));
+                }
+                case "/requests" -> JsonUtil.writeSuccess(resp, 200, "Requests monitoring list",
+                        adminService.listAllRequests(req.getParameter("status"), req.getParameter("search"), page, pageSize));
+                case "/reports" -> JsonUtil.writeSuccess(resp, 200, "Reports list",
+                        adminService.listReports(req.getParameter("status"), page, pageSize));
+                case "/audit-logs" -> JsonUtil.writeSuccess(resp, 200, "Audit logs",
+                        adminService.listAuditLogs(req.getParameter("action"), page, pageSize));
+                case "/settings" -> JsonUtil.writeSuccess(resp, 200, "System settings", adminService.getSettings());
+                case "/announcements" -> JsonUtil.writeSuccess(resp, 200, "Announcements", adminService.listAnnouncements(false));
+                default -> throw new NotFoundException("Admin endpoint not found");
+            }
+        });
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        handle(resp, () -> {
+            User admin = requireRole(req, UserRole.ADMIN);
+            String path = req.getPathInfo() != null ? req.getPathInfo() : "";
+            var adminService = registry(req).getAdminService();
+
+            if ("/categories".equals(path)) {
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                var created = adminService.createCategory(body.get("name"), body.get("description"), body.get("iconName"), admin, getClientIp(req));
+                JsonUtil.writeSuccess(resp, 201, "Category created", created);
+                return;
+            }
+            if ("/announcements".equals(path)) {
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                var created = adminService.createAnnouncement(body.get("title"), body.get("content"), body.get("audience"), admin, getClientIp(req));
+                JsonUtil.writeSuccess(resp, 201, "Announcement published", created);
+                return;
+            }
+            throw new NotFoundException("Admin endpoint not found");
+        });
+    }
+
+    @Override
+    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        handle(resp, () -> {
+            User admin = requireRole(req, UserRole.ADMIN);
+            String path = req.getPathInfo() != null ? req.getPathInfo() : "";
+            var adminService = registry(req).getAdminService();
+            String ip = getClientIp(req);
+
+            if (path.matches("^/users/\\d+/status$")) {
+                long userId = parseIdSegment(path.split("/")[2], "user ID");
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                Map<String, String> errors = new LinkedHashMap<>();
+                AccountStatus status = InputValidator.parseEnum(errors, "status", body.get("status"), AccountStatus.class, "Account status");
+                InputValidator.throwIfHasErrors(errors);
+                JsonUtil.writeSuccess(resp, 200, "User status updated", adminService.updateUserStatus(userId, status, admin, ip));
+                return;
+            }
+
+            if (path.matches("^/companies/\\d+/(review|approve|reject|suspend)$")) {
+                String[] parts = path.split("/");
+                long companyId = parseIdSegment(parts[2], "company ID");
+                String action = parts[3];
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = req.getContentLengthLong() > 0 ? JsonUtil.readBody(req, Map.class) : Map.of();
+                VerificationStatus targetStatus = switch (action) {
+                    case "approve" -> VerificationStatus.VERIFIED;
+                    case "reject" -> VerificationStatus.REJECTED;
+                    case "suspend" -> VerificationStatus.SUSPENDED;
+                    case "review" -> {
+                        Map<String, String> errors = new LinkedHashMap<>();
+                        VerificationStatus parsed = InputValidator.parseEnum(errors, "status", body.get("status"), VerificationStatus.class, "Verification status");
+                        InputValidator.throwIfHasErrors(errors);
+                        yield parsed;
+                    }
+                    default -> throw new NotFoundException("Unsupported company action");
+                };
+                JsonUtil.writeSuccess(resp, 200, "Company verification updated",
+                        adminService.updateCompanyVerification(companyId, targetStatus, body.get("reason"), admin, ip));
+                return;
+            }
+
+            if (path.matches("^/materials/\\d+/moderate$")) {
+                long materialId = parseIdSegment(path.split("/")[2], "material ID");
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                Map<String, String> errors = new LinkedHashMap<>();
+                MaterialAvailability status = InputValidator.parseEnum(errors, "status", body.get("status"), MaterialAvailability.class, "Status");
+                InputValidator.throwIfHasErrors(errors);
+                JsonUtil.writeSuccess(resp, 200, "Material status moderated", adminService.moderateMaterial(materialId, status, admin, ip));
+                return;
+            }
+
+            if (path.matches("^/categories/\\d+$")) {
+                long catId = parseIdSegment(path.split("/")[2], "category ID");
+                @SuppressWarnings("unchecked")
+                Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+                String name = body.get("name") != null ? body.get("name").toString() : null;
+                String description = body.get("description") != null ? body.get("description").toString() : null;
+                String iconName = body.get("iconName") != null ? body.get("iconName").toString() : null;
+                Boolean active = body.get("active") instanceof Boolean b ? b : null;
+                JsonUtil.writeSuccess(resp, 200, "Category updated",
+                        adminService.updateCategory(catId, name, description, iconName, active, admin, ip));
+                return;
+            }
+
+            if (path.matches("^/reports/\\d+/resolve$")) {
+                long reportId = parseIdSegment(path.split("/")[2], "report ID");
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                Map<String, String> errors = new LinkedHashMap<>();
+                ReportStatus status = InputValidator.parseEnum(errors, "status", body.get("status"), ReportStatus.class, "Report status");
+                InputValidator.throwIfHasErrors(errors);
+                JsonUtil.writeSuccess(resp, 200, "Report updated",
+                        adminService.resolveReport(reportId, status, body.get("resolutionNotes"), admin, ip));
+                return;
+            }
+
+            if ("/settings".equals(path)) {
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                JsonUtil.writeSuccess(resp, 200, "Settings updated", adminService.updateSettings(body, admin, ip));
+                return;
+            }
+
+            throw new NotFoundException("Admin endpoint not found");
+        });
+    }
+}

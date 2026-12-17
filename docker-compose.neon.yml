@@ -1,0 +1,12 @@
+# Override file for connecting containerized backend directly to Neon PostgreSQL
+# Usage: docker compose -f docker-compose.yml -f docker-compose.neon.yml up -d --build backend frontend
+services:
+  postgres:
+    profiles: ["local-db-disabled"]
+
+  backend:
+    depends_on: {}
+    environment:
+      DB_URL: ${DB_URL}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
