@@ -63,7 +63,19 @@ public class AppConfig {
     }
 
     public String getDbUrl() {
-        return getRequired("DB_URL");
+        String url = get("DB_URL", null);
+        if (url != null && !url.isBlank()) {
+            return url;
+        }
+        String pooled = get("DATABASE_URL_POOLED", null);
+        if (pooled != null && !pooled.isBlank()) {
+            return pooled;
+        }
+        String direct = get("DATABASE_URL", null);
+        if (direct != null && !direct.isBlank()) {
+            return direct;
+        }
+        throw new IllegalStateException("Missing required environment variable: DB_URL, DATABASE_URL_POOLED, or DATABASE_URL");
     }
 
     public String getDbUsername() {

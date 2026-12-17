@@ -7,6 +7,8 @@ services:
   backend:
     depends_on: !reset {}
     environment:
-      DB_URL: ${DB_URL}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_URL: ${DB_URL:-}
+      DB_USERNAME: ${DB_USERNAME:-}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_URL_POOLED: ${DATABASE_URL_POOLED:-}

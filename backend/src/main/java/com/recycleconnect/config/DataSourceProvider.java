@@ -6,6 +6,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.sql.DataSource;
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 
 public final class DataSourceProvider {
     private static final Logger log = LoggerFactory.getLogger(DataSourceProvider.class);
@@ -14,24 +17,26 @@ public final class DataSourceProvider {
     }
 
     public static HikariDataSource createDataSource(AppConfig config) {
-        String jdbcUrl = normalizeJdbcUrl(config.getDbUrl());
+        ParsedDbConfig parsed = parseConnection(config.getDbUrl(), config.getDbUsername(), config.getDbPassword());
         HikariConfig hikari = new HikariConfig();
-        hikari.setJdbcUrl(jdbcUrl);
+        hikari.setJdbcUrl(parsed.jdbcUrl());
 
-        if (!config.getDbUsername().isBlank()) {
-            hikari.setUsername(config.getDbUsername());
+        if (parsed.username() != null && !parsed.username().isBlank()) {
+            hikari.setUsername(parsed.username());
         }
-        if (!config.getDbPassword().isBlank()) {
-            hikari.setPassword(config.getDbPassword());
+        if (parsed.password() != null && !parsed.password().isBlank()) {
+            hikari.setPassword(parsed.password());
         }
-        if (jdbcUrl.startsWith("jdbc:postgresql:")) {
+        if (parsed.jdbcUrl().startsWith("jdbc:postgresql:")) {
             hikari.setDriverClassName("org.postgresql.Driver");
-            hikari.addDataSourceProperty("sslmode", jdbcUrl.contains("sslmode=") ? extractSslMode(jdbcUrl) : "require");
+            hikari.addDataSourceProperty("sslmode", parsed.jdbcUrl().contains("sslmode=")
+                    ? extractSslMode(parsed.jdbcUrl())
+                    : "require");
         }
 
         hikari.setMaximumPoolSize(config.getDbPoolMaxSize());
         hikari.setMinimumIdle(config.getDbPoolMinIdle());
-        hikari.setConnectionTimeout(15000);
+        hikari.setConnectionTimeout(20000);
         hikari.setIdleTimeout(300000);
         hikari.setMaxLifetime(900000);
         hikari.setPoolName("RecycleConnectPool");
@@ -52,13 +57,46 @@ public final class DataSourceProvider {
         }
     }
 
-    private static String normalizeJdbcUrl(String url) {
-        if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
-            // Support converting standard Neon libpq URI to JDBC if needed
-            String withoutScheme = url.replaceFirst("^postgres(ql)?://", "");
-            return "jdbc:postgresql://" + withoutScheme;
+    static ParsedDbConfig parseConnection(String rawUrl, String envUser, String envPass) {
+        String username = envUser;
+        String password = envPass;
+        String jdbcUrl = rawUrl.trim();
+
+        if (jdbcUrl.startsWith("postgres://") || jdbcUrl.startsWith("postgresql://")) {
+            URI uri = URI.create(jdbcUrl);
+            String userInfo = uri.getRawUserInfo();
+            if (userInfo != null && !userInfo.isBlank()) {
+                int colon = userInfo.indexOf(':');
+                String uriUser = colon >= 0 ? userInfo.substring(0, colon) : userInfo;
+                String uriPass = colon >= 0 ? userInfo.substring(colon + 1) : "";
+                if (username == null || username.isBlank()) {
+                    username = URLDecoder.decode(uriUser, StandardCharsets.UTF_8);
+                }
+                if (password == null || password.isBlank()) {
+                    password = URLDecoder.decode(uriPass, StandardCharsets.UTF_8);
+                }
+            }
+            String host = uri.getHost();
+            int port = uri.getPort();
+            String path = uri.getPath() != null ? uri.getPath() : "";
+            String query = uri.getRawQuery();
+            StringBuilder rebuilt = new StringBuilder("jdbc:postgresql://").append(host);
+            if (port > 0) {
+                rebuilt.append(':').append(port);
+            }
+            rebuilt.append(path);
+            if (query != null && !query.isBlank()) {
+                // Convert libpq channel_binding=require to pgjdbc compatible or strip unknown params safely
+                String normalizedQuery = query
+                        .replace("channel_binding=require", "channelBinding=require")
+                        .replace("channel_binding=prefer", "channelBinding=prefer")
+                        .replace("channel_binding=disable", "channelBinding=disable");
+                rebuilt.append('?').append(normalizedQuery);
+            }
+            jdbcUrl = rebuilt.toString();
         }
-        return url;
+
+        return new ParsedDbConfig(jdbcUrl, username, password);
     }
 
     private static String extractSslMode(String url) {
@@ -69,5 +107,8 @@ public final class DataSourceProvider {
         String rest = url.substring(idx + 8);
         int amp = rest.indexOf('&');
         return amp >= 0 ? rest.substring(0, amp) : rest;
+    }
+
+    record ParsedDbConfig(String jdbcUrl, String username, String password) {
     }
 }
