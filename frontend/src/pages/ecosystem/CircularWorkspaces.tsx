@@ -9,8 +9,9 @@ import {
   Download,
   FileCheck2,
   HelpCircle,
+  Leaf,
   Scale,
-  Sparkles,
+  Target,
   Truck,
   Webhook,
 } from 'lucide-react';
@@ -42,7 +43,7 @@ export const SmartMatchesPage: React.FC = () => {
       <div className="space-y-6">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-emerald-600" /> AI Smart Material Matchmaker
+            <Target className="h-6 w-6 text-emerald-600" /> AI Smart Material Matchmaker
           </h1>
           <p className="text-sm text-slate-500">
             Ranked matches scored by category compatibility, city proximity, quality grade, and volume fit.
@@ -682,7 +683,7 @@ export const ImpactAndRewardsPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <StatCard title="Diverted Weight" value={`${Number(data.summary.total_diverted_kg || 0).toLocaleString()} kg`} icon={<CheckCircle2 className="h-5 w-5" />} />
               <StatCard title="CO₂e Avoided" value={`${Number(data.summary.total_co2_saved_kg || 0).toLocaleString()} kg`} icon={<Award className="h-5 w-5" />} />
-              <StatCard title="Carbon Credits" value={String(data.summary.total_carbon_credits || 0)} icon={<Sparkles className="h-5 w-5" />} />
+              <StatCard title="Carbon Credits" value={String(data.summary.total_carbon_credits || 0)} icon={<Leaf className="h-5 w-5" />} />
               <StatCard title="Eco-Points" value={`${Number(data.summary.eco_points || 0).toLocaleString()} pts`} icon={<Award className="h-5 w-5" />} />
             </div>
 

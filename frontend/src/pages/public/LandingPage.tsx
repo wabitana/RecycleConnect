@@ -10,7 +10,6 @@ import {
   Recycle,
   Search,
   ShieldCheck,
-  Sparkles,
   Truck,
   Users,
 } from 'lucide-react';
@@ -430,7 +429,7 @@ export const LandingPage: React.FC = () => {
             <div className="pointer-events-none absolute inset-0 bg-grid-architectural opacity-50" />
             <div className="relative">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-forest-700 text-white shadow-md shadow-forest-900/20">
-                <Sparkles className="h-6 w-6" />
+                <Recycle className="h-6 w-6" />
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">Ready to Join the Circular Economy?</h2>
               <p className="mt-2.5 max-w-xl mx-auto text-sm sm:text-base text-slate-600">
