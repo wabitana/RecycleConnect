@@ -72,6 +72,9 @@ export const Navbar: React.FC = () => {
         </Link>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
+          <NavLink to="/" end className={navLinkClass}>
+            Home
+          </NavLink>
           <NavLink to="/materials" className={navLinkClass}>
             Browse Materials
           </NavLink>
@@ -136,8 +139,14 @@ export const Navbar: React.FC = () => {
 
       {mobileOpen && (
         <div className="md:hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl px-4 py-4 space-y-3 animate-fade-in-up">
+          <Link to="/" onClick={() => setMobileOpen(false)} className="block rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-forest-50">
+            Home
+          </Link>
           <Link to="/materials" onClick={() => setMobileOpen(false)} className="block rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-forest-50">
             Browse Materials
+          </Link>
+          <Link to="/market-hub" onClick={() => setMobileOpen(false)} className="block rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-forest-50">
+            Market Hub
           </Link>
           <Link to="/about" onClick={() => setMobileOpen(false)} className="block rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-forest-50">
             About
