@@ -347,20 +347,20 @@ export const AdminUsersPage: React.FC = () => {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
             <p className="text-sm text-slate-500">
               Full user CRUD, role &amp; status controls, email verification, 2FA recovery, bulk operations, and direct outreach.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {data && data.items.length > 0 && (
-              <button type="button" onClick={exportCsv} className="btn-secondary text-xs">
+              <button type="button" onClick={exportCsv} className="btn-secondary text-xs whitespace-nowrap">
                 <Download className="h-4 w-4" /> Export CSV
               </button>
             )}
-            <button type="button" onClick={openCreateModal} className="btn-primary text-xs">
+            <button type="button" onClick={openCreateModal} className="btn-primary text-xs whitespace-nowrap">
               <UserPlus className="h-4 w-4" /> Create User
             </button>
           </div>
@@ -382,15 +382,15 @@ export const AdminUsersPage: React.FC = () => {
             setPage(1);
             load(1);
           }}
-          className="card p-4 space-y-3"
+          className="card p-3.5"
         >
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
             <input
               type="text"
               placeholder="Search name, email, phone, or city..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="input-field flex-1 min-w-[220px]"
+              className="input-field lg:col-span-3"
             />
             <select
               aria-label="Filter by role"
@@ -399,7 +399,7 @@ export const AdminUsersPage: React.FC = () => {
                 setRole(e.target.value);
                 setPage(1);
               }}
-              className="input-field w-44"
+              className="input-field lg:col-span-2"
             >
               <option value="">All Roles</option>
               <option value="MATERIAL_OWNER">Material Owner</option>
@@ -414,7 +414,7 @@ export const AdminUsersPage: React.FC = () => {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="input-field w-36"
+              className="input-field lg:col-span-2"
             >
               <option value="">All Statuses</option>
               <option value="ACTIVE">Active</option>
@@ -428,32 +428,34 @@ export const AdminUsersPage: React.FC = () => {
                 setEmailVerifiedFilter(e.target.value);
                 setPage(1);
               }}
-              className="input-field w-40"
+              className="input-field lg:col-span-2"
             >
               <option value="">All Verification</option>
               <option value="true">Email Verified</option>
               <option value="false">Unverified</option>
             </select>
-            <select
-              aria-label="Sort users"
-              value={sortBy}
-              onChange={(e) => {
-                setSortBy(e.target.value);
-                setPage(1);
-              }}
-              className="input-field w-36"
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="name_asc">Name (A-Z)</option>
-              <option value="last_login">Recent Login</option>
-            </select>
-            <button type="submit" className="btn-primary px-4">
-              Search
-            </button>
-            <button type="button" onClick={resetFilters} className="btn-secondary px-3" title="Reset filters">
-              <X className="h-4 w-4" />
-            </button>
+            <div className="lg:col-span-3 flex items-center gap-2">
+              <select
+                aria-label="Sort users"
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value);
+                  setPage(1);
+                }}
+                className="input-field flex-1 min-w-[115px]"
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="name_asc">Name (A-Z)</option>
+                <option value="last_login">Recent Login</option>
+              </select>
+              <button type="submit" className="btn-primary px-3.5 py-2.5 text-xs whitespace-nowrap">
+                Search
+              </button>
+              <button type="button" onClick={resetFilters} className="btn-secondary px-2.5 py-2.5" title="Reset filters">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </form>
 
@@ -498,10 +500,10 @@ export const AdminUsersPage: React.FC = () => {
         ) : (
           <div className="card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[960px] text-left text-sm">
                 <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                   <tr>
-                    <th className="px-4 py-3 w-10">
+                    <th className="px-3.5 py-3 w-10">
                       <input
                         type="checkbox"
                         checked={allSelected}
@@ -510,11 +512,11 @@ export const AdminUsersPage: React.FC = () => {
                         className="rounded border-slate-300 text-forest-700 focus:ring-forest-600"
                       />
                     </th>
-                    <th className="px-4 py-3">User</th>
-                    <th className="px-4 py-3">Role</th>
-                    <th className="px-4 py-3">Location</th>
-                    <th className="px-4 py-3">Security &amp; Email</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th className="px-3.5 py-3">User</th>
+                    <th className="px-3.5 py-3">Role</th>
+                    <th className="px-3.5 py-3">Location</th>
+                    <th className="px-3.5 py-3">Security &amp; Email</th>
+                    <th className="px-3.5 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -523,8 +525,8 @@ export const AdminUsersPage: React.FC = () => {
                     const isSelf = u.id === currentUser?.id;
                     const checked = selectedIds.includes(u.id);
                     return (
-                      <tr key={u.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3">
+                      <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-3.5 py-3">
                           <input
                             type="checkbox"
                             disabled={isSelf}
@@ -534,18 +536,18 @@ export const AdminUsersPage: React.FC = () => {
                             className="rounded border-slate-300 text-forest-700 focus:ring-forest-600 disabled:opacity-40"
                           />
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        <td className="px-3.5 py-3">
+                          <div className="font-semibold text-slate-900 flex items-center gap-1.5 whitespace-nowrap">
                             {u.fullName}
                             {isSelf && (
-                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">YOU</span>
+                              <span className="rounded bg-forest-50 border border-forest-200 px-1.5 py-0.5 text-[10px] font-bold text-forest-700">YOU</span>
                             )}
                           </div>
                           <div className="text-xs text-slate-500">{u.email}</div>
                           {u.phone && <div className="text-[11px] text-slate-400">{u.phone}</div>}
                         </td>
-                        <td className="px-4 py-3">
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                        <td className="px-3.5 py-3 whitespace-nowrap">
+                          <span className="inline-block rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
                             {u.role.replace(/_/g, ' ')}
                           </span>
                           {u.companyName && (
@@ -554,20 +556,20 @@ export const AdminUsersPage: React.FC = () => {
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-600">
-                          <div>{u.city || '—'}</div>
+                        <td className="px-3.5 py-3 text-xs text-slate-600 whitespace-nowrap">
+                          <div className="font-medium text-slate-700">{u.city || '—'}</div>
                           {u.region && <div className="text-[11px] text-slate-400">{u.region}</div>}
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1.5 text-[11px]">
+                        <td className="px-3.5 py-3 whitespace-nowrap">
+                          <div className="flex flex-col items-start gap-1 text-[11px]">
                             <button
                               type="button"
                               onClick={() => toggleEmailVerified(u)}
                               title="Click to toggle email verification"
-                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold border ${
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold border transition-colors ${
                                 u.emailVerified
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                               }`}
                             >
                               {u.emailVerified ? <CheckCircle2 className="h-3 w-3" /> : <ShieldAlert className="h-3 w-3" />}
@@ -577,10 +579,10 @@ export const AdminUsersPage: React.FC = () => {
                               type="button"
                               onClick={() => toggleTwoFactor(u)}
                               title="Click to toggle Email 2FA"
-                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold border ${
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold border transition-colors ${
                                 u.twoFactorEnabled
-                                  ? 'bg-forest-50 text-forest-800 border-forest-200'
-                                  : 'bg-slate-50 text-slate-500 border-slate-200'
+                                  ? 'bg-forest-50 text-forest-800 border-forest-200 hover:bg-forest-100'
+                                  : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
                               }`}
                             >
                               <Shield className="h-3 w-3" />
@@ -588,59 +590,63 @@ export const AdminUsersPage: React.FC = () => {
                             </button>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3.5 py-3 whitespace-nowrap">
                           <StatusBadge status={u.accountStatus} />
                           <div className="mt-1 text-[11px] text-slate-400">
                             {u.lastLoginAt ? `Login: ${new Date(u.lastLoginAt).toLocaleDateString()}` : 'Never logged in'}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openInspector(u)}
-                              className="btn-secondary px-2 py-1.5 text-xs"
-                              title="Inspect user profile & activity"
-                              aria-label={`Inspect ${u.fullName}`}
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(u)}
-                              className="btn-secondary px-2 py-1.5 text-xs"
-                              title="Edit user details & role"
-                              aria-label={`Edit ${u.fullName}`}
-                            >
-                              <Edit className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openSecurityModal(u, 'password')}
-                              className="btn-secondary px-2 py-1.5 text-xs"
-                              title="Password reset & security"
-                              aria-label={`Security ${u.fullName}`}
-                            >
-                              <KeyRound className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openSecurityModal(u, 'message')}
-                              className="btn-secondary px-2 py-1.5 text-xs"
-                              title="Send direct email"
-                              aria-label={`Email ${u.fullName}`}
-                            >
-                              <Mail className="h-3.5 w-3.5" />
-                            </button>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            {/* Segmented Quick-Action Bar */}
+                            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5 shadow-sm divide-x divide-slate-100">
+                              <button
+                                type="button"
+                                onClick={() => openInspector(u)}
+                                className="rounded-l-lg p-1.5 text-slate-600 transition-colors hover:bg-forest-50 hover:text-forest-700"
+                                title="Inspect user profile & activity"
+                                aria-label={`Inspect ${u.fullName}`}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(u)}
+                                className="p-1.5 text-slate-600 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
+                                title="Edit user details & role"
+                                aria-label={`Edit ${u.fullName}`}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openSecurityModal(u, 'password')}
+                                className="p-1.5 text-slate-600 transition-colors hover:bg-amber-50 hover:text-amber-700"
+                                title="Recover / reset password"
+                                aria-label={`Security ${u.fullName}`}
+                              >
+                                <KeyRound className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openSecurityModal(u, 'message')}
+                                className="rounded-r-lg p-1.5 text-slate-600 transition-colors hover:bg-sky-50 hover:text-sky-700"
+                                title="Send direct email"
+                                aria-label={`Email ${u.fullName}`}
+                              >
+                                <Mail className="h-4 w-4" />
+                              </button>
+                            </div>
+
                             {!isSelf && (
-                              <>
+                              <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => toggleStatus(u)}
                                   className={
                                     u.accountStatus === 'ACTIVE'
-                                      ? 'btn-danger px-2.5 py-1.5 text-xs'
-                                      : 'btn-primary px-2.5 py-1.5 text-xs'
+                                      ? 'rounded-xl border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-600 hover:text-white hover:border-amber-600'
+                                      : 'rounded-xl border border-emerald-200 bg-emerald-50/80 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-600 hover:text-white hover:border-emerald-600'
                                   }
                                 >
                                   {u.accountStatus === 'ACTIVE' ? 'Suspend' : 'Activate'}
@@ -648,13 +654,13 @@ export const AdminUsersPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setDeleteTarget(u)}
-                                  className="btn-danger px-2 py-1.5 text-xs"
+                                  className="rounded-xl border border-rose-200 bg-rose-50/70 p-1.5 text-rose-600 transition-colors hover:bg-rose-600 hover:text-white hover:border-rose-600"
                                   title="Delete user permanently"
                                   aria-label={`Delete ${u.fullName}`}
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <Trash2 className="h-4 w-4" />
                                 </button>
-                              </>
+                              </div>
                             )}
                           </div>
                         </td>
