@@ -685,6 +685,7 @@ export const AdminUsersPage: React.FC = () => {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={editingUser ? `Edit User: ${editingUser.fullName}` : 'Create New User Account'}
+        size="full"
       >
         <form onSubmit={handleSaveUser} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -884,6 +885,7 @@ export const AdminUsersPage: React.FC = () => {
         open={!!inspectTarget}
         onClose={() => setInspectTarget(null)}
         title={`User Account Inspector: ${inspectTarget?.fullName || ''}`}
+        size="full"
       >
         {loadingInspect || !inspectDetails ? (
           <LoadingSpinner label="Loading user activity..." />
@@ -975,6 +977,7 @@ export const AdminUsersPage: React.FC = () => {
         open={!!securityTarget}
         onClose={() => setSecurityTarget(null)}
         title={`Account Security & Outreach: ${securityTarget?.fullName || ''}`}
+        size="full"
       >
         {securityTarget && (
           <div className="space-y-4">

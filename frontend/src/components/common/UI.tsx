@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, ChevronLeft, ChevronRight, Inbox, Loader2, X } from 'lucide-react';
 
 export const LoadingSpinner: React.FC<{ label?: string }> = ({ label = 'Loading...' }) => (
@@ -123,22 +124,56 @@ export const Modal: React.FC<{
   open: boolean;
   onClose: () => void;
   title: string;
+  size?: 'md' | 'lg' | 'xl' | 'full';
   children: React.ReactNode;
-}> = ({ open, onClose, title, children }) => {
+}> = ({ open, onClose, title, size = 'md', children }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+
+  const isFull = size === 'full';
+  const widthClass =
+    size === 'full'
+      ? 'w-screen h-screen max-w-none max-h-none rounded-none border-0 flex flex-col'
+      : size === 'xl'
+        ? 'w-full max-w-4xl rounded-2xl max-h-[92vh] flex flex-col'
+        : size === 'lg'
+          ? 'w-full max-w-2xl rounded-2xl max-h-[92vh] flex flex-col'
+          : 'w-full max-w-lg rounded-2xl max-h-[90vh] flex flex-col';
+
+  const modalContent = (
+    <div
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 backdrop-blur-sm ${
+        isFull ? 'p-0' : 'p-4'
+      }`}
+    >
+      <div className={`bg-white shadow-2xl border border-slate-200 overflow-hidden ${widthClass}`}>
+        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 shrink-0">
+          <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className={`flex-1 overflow-y-auto ${isFull ? 'p-6 sm:p-8' : 'p-5'}`}>
+          <div className={isFull ? 'mx-auto w-full max-w-4xl' : ''}>{children}</div>
+        </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
 
 export const ConfirmDialog: React.FC<{
