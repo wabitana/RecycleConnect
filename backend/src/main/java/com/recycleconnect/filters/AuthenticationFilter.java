@@ -92,7 +92,12 @@ public class AuthenticationFilter implements Filter {
                     || path.equals("/api/materials/categories")
                     || path.matches("^/api/materials/\\d+$")
                     || path.startsWith("/api/files/materials/")
-                    || path.matches("^/api/users/\\d+$")) {
+                    || path.matches("^/api/users/\\d+$")
+                    || path.equals("/api/ecosystem/benchmarks")
+                    || path.equals("/api/ecosystem/wanted")
+                    || path.equals("/api/ecosystem/leaderboard")
+                    || path.matches("^/api/ecosystem/passports/\\d+$")
+                    || path.matches("^/api/ecosystem/users/\\d+/reviews$")) {
                 return true;
             }
         }

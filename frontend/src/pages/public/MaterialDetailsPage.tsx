@@ -10,7 +10,7 @@ import {
   Scale,
   User as UserIcon,
 } from 'lucide-react';
-import { materialApi, reportApi, requestApi } from '../../api/services';
+import { ecosystemApi, materialApi, reportApi, requestApi } from '../../api/services';
 import { extractApiError, resolveFileUrl } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -18,6 +18,7 @@ import type { Material } from '../../types';
 import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
 import { ErrorState, LoadingSpinner, Modal, StatusBadge } from '../../components/common/UI';
+import { Bookmark, ShieldCheck, Star } from 'lucide-react';
 
 export const MaterialDetailsPage: React.FC = () => {
   const { id } = useParams();
@@ -39,6 +40,11 @@ export const MaterialDetailsPage: React.FC = () => {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reportDetails, setReportDetails] = useState('');
+  const [passport, setPassport] = useState<Record<string, unknown> | null>(null);
+  const [ownerRating, setOwnerRating] = useState<{ average_rating?: number; review_count?: number } | null>(null);
+  const [passportModal, setPassportModal] = useState(false);
+  const [originSource, setOriginSource] = useState('');
+  const [compositionDetails, setCompositionDetails] = useState('');
 
   const loadMaterial = async () => {
     setLoading(true);
@@ -49,6 +55,12 @@ export const MaterialDetailsPage: React.FC = () => {
       setRequestedQuantity(String(m.availableQuantity));
       setProposedPrice(String(m.expectedPrice));
       if (m.pricingType === 'FREE') setRequestType('COLLECTION');
+      ecosystemApi.getPassport(m.id).then((p) => {
+        setPassport(p);
+        setOriginSource(String(p.origin_source || ''));
+        setCompositionDetails(String(p.composition_details || ''));
+      }).catch(() => {});
+      ecosystemApi.getUserReviews(m.ownerId).then((r) => setOwnerRating(r.summary as { average_rating?: number; review_count?: number })).catch(() => {});
     } catch (err) {
       setError(extractApiError(err).message);
     } finally {
@@ -231,10 +243,49 @@ export const MaterialDetailsPage: React.FC = () => {
                 )}
 
                 {user && (
-                  <div className="pt-2 flex justify-end">
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      onClick={async () => {
+                        await ecosystemApi.addWatchlist(material.id);
+                        showToast('Saved to your Watchlist!', 'success');
+                      }}
+                      className="btn-secondary px-3 py-1.5 text-xs"
+                    >
+                      <Bookmark className="h-3.5 w-3.5" /> Save to Watchlist
+                    </button>
                     <button onClick={() => setReportOpen(true)} className="text-xs text-slate-500 hover:text-red-600 inline-flex items-center gap-1">
                       <Flag className="h-3.5 w-3.5" /> Report Listing
                     </button>
+                  </div>
+                )}
+
+                {passport && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                          Digital Resource Passport ({String(passport.passport_code)})
+                        </span>
+                      </div>
+                      {ownerRating && Number(ownerRating.review_count || 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                          {String(ownerRating.average_rating)} ({String(ownerRating.review_count)} reviews)
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-700">
+                      <strong>Origin:</strong> {String(passport.origin_source)} &bull; <strong>Composition:</strong> {String(passport.composition_details)}
+                    </p>
+                    <p className="text-xs text-emerald-800 font-medium">
+                      Est. Impact: {String(passport.estimated_co2_saved_kg)} kg CO₂ avoided &bull; {String(passport.estimated_water_saved_l)} L water saved &bull; Deconstructability: {String(passport.deconstructability_score)}/100
+                    </p>
+                    {user?.id === material.ownerId && (
+                      <button onClick={() => setPassportModal(true)} className="text-xs font-semibold text-forest-700 underline">
+                        Update Digital Passport
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -344,6 +395,39 @@ export const MaterialDetailsPage: React.FC = () => {
           </div>
         )}
       </main>
+
+      <Modal open={passportModal} onClose={() => setPassportModal(false)} title="Update Digital Resource Passport">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!material) return;
+            const updated = await ecosystemApi.savePassport(material.id, {
+              originSource,
+              compositionDetails,
+              contaminationLevel: 'LOW',
+              deconstructabilityScore: 90,
+              hazardousFree: true,
+            });
+            setPassport(updated);
+            setPassportModal(false);
+            showToast('Digital Resource Passport saved!', 'success');
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Material Origin / Facility</label>
+            <input type="text" required value={originSource} onChange={(e) => setOriginSource(e.target.value)} className="input-field" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Composition &amp; Grade Breakdown</label>
+            <textarea rows={3} required value={compositionDetails} onChange={(e) => setCompositionDetails(e.target.value)} className="input-field" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setPassportModal(false)} className="btn-secondary">Cancel</button>
+            <button type="submit" className="btn-primary">Save Passport</button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal open={reportOpen} onClose={() => setReportOpen(false)} title="Report Material Listing">
         <form onSubmit={handleReportSubmit} className="space-y-4">

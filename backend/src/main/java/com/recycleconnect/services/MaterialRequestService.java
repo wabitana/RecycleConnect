@@ -19,6 +19,7 @@ import com.recycleconnect.models.MaterialRequest;
 import com.recycleconnect.models.Transaction;
 import com.recycleconnect.repositories.CompanyRepository;
 import com.recycleconnect.repositories.ConversationRepository;
+import com.recycleconnect.repositories.EcosystemRepository;
 import com.recycleconnect.repositories.MaterialRepository;
 import com.recycleconnect.repositories.MaterialRequestRepository;
 import com.recycleconnect.repositories.TransactionRepository;
@@ -42,11 +43,14 @@ public class MaterialRequestService {
     private final TransactionRepository transactionRepository;
     private final ConversationRepository conversationRepository;
     private final NotificationService notificationService;
+    private final EcosystemRepository ecosystemRepository;
+    private final EcosystemService ecosystemService;
 
     public MaterialRequestService(DataSource dataSource, MaterialRepository materialRepository,
                                   MaterialRequestRepository requestRepository, CompanyRepository companyRepository,
                                   TransactionRepository transactionRepository, ConversationRepository conversationRepository,
-                                  NotificationService notificationService) {
+                                  NotificationService notificationService, EcosystemRepository ecosystemRepository,
+                                  EcosystemService ecosystemService) {
         this.dataSource = dataSource;
         this.materialRepository = materialRepository;
         this.requestRepository = requestRepository;
@@ -54,6 +58,8 @@ public class MaterialRequestService {
         this.transactionRepository = transactionRepository;
         this.conversationRepository = conversationRepository;
         this.notificationService = notificationService;
+        this.ecosystemRepository = ecosystemRepository;
+        this.ecosystemService = ecosystemService;
     }
 
     public MaterialRequest createRequest(long requesterId, UserRole requesterRole, RequestCreateDto dto) {
@@ -192,6 +198,9 @@ public class MaterialRequestService {
                 transactionRepository.create(conn, tx);
 
                 conversationRepository.createIfNotExists(conn, req.getId(), material.getId(), material.getOwnerId(), req.getRequesterId());
+                if (ecosystemService != null) {
+                    ecosystemService.ensureManifestOnAccept(conn, req.getId());
+                }
 
                 notificationService.notifyInTransaction(
                         conn,
@@ -327,6 +336,10 @@ public class MaterialRequestService {
                 String notes = action != null ? InputValidator.clean(action.getNotes()) : null;
                 requestRepository.updateTransition(conn, requestId, RequestStatus.COMPLETED, notes, null);
                 transactionRepository.updateStatusByRequestId(conn, requestId, TransactionStatus.COMPLETED, notes);
+                if (ecosystemService != null && ecosystemRepository != null) {
+                    long txId = ecosystemRepository.getCompletedTransactionIdByRequest(conn, requestId);
+                    ecosystemService.issueImpactAndRewardsOnComplete(conn, req, material, txId);
+                }
 
                 notificationService.notifyInTransaction(
                         conn,

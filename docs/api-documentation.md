@@ -95,3 +95,28 @@ Validation failures return `422 Unprocessable Entity` with a field-keyed `errors
 - `GET /api/admin/audit-logs`
 - `GET /api/admin/settings` | `PUT /api/admin/settings`
 - `GET /api/admin/announcements` | `POST /api/admin/announcements`
+- `POST /api/admin/benchmarks` — Create or update regional commodity spot price benchmarks.
+- `GET /api/admin/manifests` | `PUT /api/admin/manifests/{requestId}/verify` — Audit and verify/dispute digital collection manifests.
+- `PUT /api/admin/materials/{id}/featured` — Feature or unfeature listings (`{ "featured": true|false }`).
+- `GET /api/admin/reviews` | `DELETE /api/admin/reviews/{id}` — Review moderation.
+- `GET /api/admin/support-tickets` | `PUT /api/admin/support-tickets/{id}/reply` — Support helpdesk triage.
+- `GET /api/admin/impact-certificates` | `GET /api/admin/webhooks` | `GET /api/admin/schedules` — Platform-wide oversight.
+
+## Circular Ecosystem API (`/api/ecosystem/*`)
+
+- `GET /api/ecosystem/benchmarks` *(public)* — Regional commodity price benchmarks (min/avg/max ETB & trend).
+- `GET /api/ecosystem/wanted` *(public)* | `POST /api/ecosystem/wanted` — Reverse RFQ wanted material tenders.
+- `POST /api/ecosystem/wanted/{id}/offers` | `PUT /api/ecosystem/offers/{offerId}/accept|decline` — Owner offers on buyer tenders.
+- `GET /api/ecosystem/leaderboard` *(public)* — Sustainability Eco-Points leaderboard.
+- `GET /api/ecosystem/passports/{materialId}` *(public)* | `POST /api/ecosystem/passports/{materialId}` — Digital Resource Passports.
+- `GET /api/ecosystem/watchlist` | `POST/DELETE /api/ecosystem/watchlist/{materialId}` — Saved watchlist.
+- `GET /api/ecosystem/saved-searches` | `POST /api/ecosystem/saved-searches` | `DELETE /api/ecosystem/saved-searches/{id}` — Saved search alerts.
+- `GET /api/ecosystem/smart-matches` — Role-aware AI smart matchmaker.
+- `GET /api/ecosystem/schedules` | `POST /api/ecosystem/schedules` | `PUT /api/ecosystem/schedules/{id}/status` — Recurring pickup & route schedules.
+- `GET /api/ecosystem/manifests` | `PUT /api/ecosystem/manifests/{requestId}/owner-sign` | `PUT /api/ecosystem/manifests/{requestId}/collector-handoff` | `PUT /api/ecosystem/manifests/{requestId}/weighbridge` — Chain-of-custody E-Manifests and weighbridge net-weight tickets.
+- `GET/POST /api/ecosystem/requests/{requestId}/counter-offers` | `PUT /api/ecosystem/counter-offers/{offerId}/accept|reject` — Price/volume counter-offer negotiations.
+- `GET /api/ecosystem/impact` — ESG Impact Certificates (CO₂e, water, energy, carbon credits) and Eco-Points ledger.
+- `GET /api/ecosystem/users/{userId}/reviews` *(public)* | `POST /api/ecosystem/reviews` — Trust ratings & completed-transaction reviews.
+- `GET/POST /api/ecosystem/company/branches` | `GET/POST /api/ecosystem/company/fleet` | `PUT /api/ecosystem/company/fleet/{id}/status` — Multi-branch MRF & vehicle fleet directory.
+- `GET/POST /api/ecosystem/webhooks` | `PUT /api/ecosystem/webhooks/{id}/toggle` — ERP / compliance webhook integrations.
+- `GET/POST /api/ecosystem/support-tickets` — Platform helpdesk tickets.

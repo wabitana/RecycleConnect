@@ -75,6 +75,9 @@ export const Navbar: React.FC = () => {
           <NavLink to="/materials" className={navLinkClass}>
             Browse Materials
           </NavLink>
+          <NavLink to="/market-hub" className={navLinkClass}>
+            Market Hub
+          </NavLink>
           <NavLink to="/about" className={navLinkClass}>
             About
           </NavLink>

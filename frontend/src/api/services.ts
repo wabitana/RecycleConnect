@@ -262,4 +262,200 @@ export const adminApi = {
     const res = await apiClient.post<ApiResponse<unknown>>('/admin/announcements', payload);
     return res.data.data;
   },
+  async upsertBenchmark(payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/admin/benchmarks', payload);
+    return res.data.data;
+  },
+  async getManifests() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/manifests');
+    return res.data.data;
+  },
+  async verifyManifest(requestId: number, status: string, notes?: string) {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/admin/manifests/${requestId}/verify`, { status, notes });
+    return res.data.data;
+  },
+  async setMaterialFeatured(materialId: number, featured: boolean) {
+    await apiClient.put(`/admin/materials/${materialId}/featured`, { featured });
+  },
+  async getReviews() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/reviews');
+    return res.data.data;
+  },
+  async deleteReview(id: number) {
+    await apiClient.delete(`/admin/reviews/${id}`);
+  },
+  async getSupportTickets() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/support-tickets');
+    return res.data.data;
+  },
+  async replySupportTicket(id: number, status: string, adminReply: string) {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/admin/support-tickets/${id}/reply`, { status, adminReply });
+    return res.data.data;
+  },
+  async getImpactCertificates() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/impact-certificates');
+    return res.data.data;
+  },
+  async getWebhooks() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/webhooks');
+    return res.data.data;
+  },
+  async getSchedules() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/schedules');
+    return res.data.data;
+  },
+};
+
+export const ecosystemApi = {
+  async getBenchmarks() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/benchmarks');
+    return res.data.data;
+  },
+  async getWanted(params: Record<string, unknown> = {}) {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/wanted', { params });
+    return res.data.data;
+  },
+  async createWanted(payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/ecosystem/wanted', payload);
+    return res.data.data;
+  },
+  async submitWantedOffer(wantedId: number, payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>(`/ecosystem/wanted/${wantedId}/offers`, payload);
+    return res.data.data;
+  },
+  async respondOffer(offerId: number, action: 'accept' | 'decline') {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/ecosystem/offers/${offerId}/${action}`);
+    return res.data.data;
+  },
+  async getLeaderboard() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/leaderboard');
+    return res.data.data;
+  },
+  async getPassport(materialId: number) {
+    const res = await apiClient.get<ApiResponse<Record<string, unknown>>>(`/ecosystem/passports/${materialId}`);
+    return res.data.data;
+  },
+  async savePassport(materialId: number, payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>(`/ecosystem/passports/${materialId}`, payload);
+    return res.data.data;
+  },
+  async getWatchlist() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/watchlist');
+    return res.data.data;
+  },
+  async addWatchlist(materialId: number) {
+    await apiClient.post(`/ecosystem/watchlist/${materialId}`);
+  },
+  async removeWatchlist(materialId: number) {
+    await apiClient.delete(`/ecosystem/watchlist/${materialId}`);
+  },
+  async getSavedSearches() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/saved-searches');
+    return res.data.data;
+  },
+  async createSavedSearch(payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/ecosystem/saved-searches', payload);
+    return res.data.data;
+  },
+  async deleteSavedSearch(id: number) {
+    await apiClient.delete(`/ecosystem/saved-searches/${id}`);
+  },
+  async getSchedules() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/schedules');
+    return res.data.data;
+  },
+  async createSchedule(payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/ecosystem/schedules', payload);
+    return res.data.data;
+  },
+  async updateScheduleStatus(id: number, status: string) {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/ecosystem/schedules/${id}/status`, { status });
+    return res.data.data;
+  },
+  async getManifests() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/manifests');
+    return res.data.data;
+  },
+  async signOwnerManifest(requestId: number, notes?: string) {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/ecosystem/manifests/${requestId}/owner-sign`, { notes });
+    return res.data.data;
+  },
+  async recordCollectorHandoff(requestId: number, payload: Record<string, unknown>) {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/ecosystem/manifests/${requestId}/collector-handoff`, payload);
+    return res.data.data;
+  },
+  async recordWeighbridge(requestId: number, payload: Record<string, unknown>) {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/ecosystem/manifests/${requestId}/weighbridge`, payload);
+    return res.data.data;
+  },
+  async getCounterOffers(requestId: number) {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>(`/ecosystem/requests/${requestId}/counter-offers`);
+    return res.data.data;
+  },
+  async createCounterOffer(requestId: number, payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>(`/ecosystem/requests/${requestId}/counter-offers`, payload);
+    return res.data.data;
+  },
+  async respondCounterOffer(offerId: number, action: 'accept' | 'reject') {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/ecosystem/counter-offers/${offerId}/${action}`);
+    return res.data.data;
+  },
+  async getMyImpact() {
+    const res = await apiClient.get<ApiResponse<{
+      summary: Record<string, unknown>;
+      certificates: Array<Record<string, unknown>>;
+      ledger: Array<Record<string, unknown>>;
+    }>>('/ecosystem/impact');
+    return res.data.data;
+  },
+  async getSmartMatches() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/smart-matches');
+    return res.data.data;
+  },
+  async getUserReviews(userId: number) {
+    const res = await apiClient.get<ApiResponse<{ summary: Record<string, unknown>; reviews: Array<Record<string, unknown>> }>>(`/ecosystem/users/${userId}/reviews`);
+    return res.data.data;
+  },
+  async submitReview(payload: { transactionId: number; rating: number; comment: string }) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/ecosystem/reviews', payload);
+    return res.data.data;
+  },
+  async getCompanyBranches() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/company/branches');
+    return res.data.data;
+  },
+  async createCompanyBranch(payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/ecosystem/company/branches', payload);
+    return res.data.data;
+  },
+  async getCompanyFleet() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/company/fleet');
+    return res.data.data;
+  },
+  async createCompanyVehicle(payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/ecosystem/company/fleet', payload);
+    return res.data.data;
+  },
+  async updateVehicleStatus(id: number, status: string) {
+    await apiClient.put(`/ecosystem/company/fleet/${id}/status`, { status });
+  },
+  async getWebhooks() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/webhooks');
+    return res.data.data;
+  },
+  async createWebhook(payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/ecosystem/webhooks', payload);
+    return res.data.data;
+  },
+  async toggleWebhook(id: number) {
+    await apiClient.put(`/ecosystem/webhooks/${id}/toggle`);
+  },
+  async getSupportTickets() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/ecosystem/support-tickets');
+    return res.data.data;
+  },
+  async createSupportTicket(payload: Record<string, unknown>) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/ecosystem/support-tickets', payload);
+    return res.data.data;
+  },
 };

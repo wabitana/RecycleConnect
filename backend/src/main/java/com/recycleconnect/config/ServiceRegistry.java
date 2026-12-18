@@ -4,6 +4,7 @@ import com.recycleconnect.repositories.AdminAnalyticsRepository;
 import com.recycleconnect.repositories.AuditLogRepository;
 import com.recycleconnect.repositories.CompanyRepository;
 import com.recycleconnect.repositories.ConversationRepository;
+import com.recycleconnect.repositories.EcosystemRepository;
 import com.recycleconnect.repositories.MaterialCategoryRepository;
 import com.recycleconnect.repositories.MaterialRepository;
 import com.recycleconnect.repositories.MaterialRequestRepository;
@@ -15,6 +16,7 @@ import com.recycleconnect.repositories.UserRepository;
 import com.recycleconnect.services.AdminService;
 import com.recycleconnect.services.AuthService;
 import com.recycleconnect.services.CompanyService;
+import com.recycleconnect.services.EcosystemService;
 import com.recycleconnect.services.MaterialRequestService;
 import com.recycleconnect.services.MaterialService;
 import com.recycleconnect.services.MessageService;
@@ -47,6 +49,7 @@ public class ServiceRegistry implements AutoCloseable {
     private final ReportRepository reportRepository;
     private final AuditLogRepository auditLogRepository;
     private final AdminAnalyticsRepository analyticsRepository;
+    private final EcosystemRepository ecosystemRepository;
 
     private final NotificationService notificationService;
     private final AuthService authService;
@@ -57,6 +60,7 @@ public class ServiceRegistry implements AutoCloseable {
     private final MessageService messageService;
     private final ReportService reportService;
     private final AdminService adminService;
+    private final EcosystemService ecosystemService;
 
     public ServiceRegistry(AppConfig appConfig, DataSource dataSource) {
         this.appConfig = appConfig;
@@ -78,14 +82,18 @@ public class ServiceRegistry implements AutoCloseable {
         this.reportRepository = new ReportRepository(dataSource);
         this.auditLogRepository = new AuditLogRepository(dataSource);
         this.analyticsRepository = new AdminAnalyticsRepository(dataSource);
+        this.ecosystemRepository = new EcosystemRepository(dataSource);
 
         this.notificationService = new NotificationService(notificationRepository);
         this.authService = new AuthService(dataSource, userRepository, companyRepository, auditLogRepository, appConfig);
         this.userService = new UserService(userRepository, companyRepository);
         this.materialService = new MaterialService(materialRepository, categoryRepository, fileStorageService);
+        this.ecosystemService = new EcosystemService(
+                ecosystemRepository, materialRepository, requestRepository, companyRepository,
+                notificationService, auditLogRepository);
         this.materialRequestService = new MaterialRequestService(
                 dataSource, materialRepository, requestRepository, companyRepository,
-                transactionRepository, conversationRepository, notificationService);
+                transactionRepository, conversationRepository, notificationService, ecosystemRepository, ecosystemService);
         this.companyService = new CompanyService(dataSource, companyRepository, fileStorageService);
         this.messageService = new MessageService(conversationRepository, messageRepository, notificationService);
         this.reportService = new ReportService(reportRepository);
@@ -93,6 +101,9 @@ public class ServiceRegistry implements AutoCloseable {
                 analyticsRepository, userRepository, companyRepository, materialRepository,
                 categoryRepository, requestRepository, reportRepository, auditLogRepository, notificationService);
     }
+
+    public EcosystemRepository getEcosystemRepository() { return ecosystemRepository; }
+    public EcosystemService getEcosystemService() { return ecosystemService; }
 
     public AppConfig getAppConfig() { return appConfig; }
     public DataSource getDataSource() { return dataSource; }

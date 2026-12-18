@@ -8,11 +8,12 @@ Designed initially for Ethiopia (`ETB` default currency with multi-currency exte
 
 ## Key Features
 
-- **4 Role-Based Portals & Strict Backend RBAC**:
-  - **Material Owner**: Publish/manage recyclable listings, upload multiple images, review incoming requests, accept/reject, mark ready, confirm completion, message collectors.
-  - **Individual Collector**: Search/filter materials, submit purchase/collection requests, track statuses, cancel eligible requests, view collection history.
-  - **Recycling Company**: Organization profile, private verification document uploads (`PENDING -> UNDER_REVIEW -> VERIFIED / REJECTED / SUSPENDED`), bulk collection requests (enforced only when verified).
-  - **Administrator**: Real-time database dashboard & charts, user activation/suspension, company verification & document review, listing moderation, category management, reports/disputes, audit logs, system settings, and announcements.
+- **4 Role-Based Portals & Circular Ecosystem Workspaces (`100+` features)**:
+  - **Public Marketplace & Market Hub**: Browse materials with hub quick-filters, grid/table views, `ETB`/`USD`/`EUR` price previews, side-by-side comparison, live Commodity Spot Price Index, Reverse RFQ Wanted Board, Sustainability Eco-Points Leaderboard, and CO₂/Water/Energy Impact Calculator.
+  - **Material Owner**: Publish/manage/clone recyclable listings, Digital Resource Passports, multiple image uploads, counter-offer price/volume negotiations, incoming request lifecycle, manifest sign-offs, recurring pickup schedules, ESG certificates, and CSV exports.
+  - **Individual Collector**: AI Smart Matchmaker, watchlist & persistent saved search alerts, wanted tenders, counter-offers, manifest GPS/handoff checklists, verified post-completion trust reviews, Eco-Points rewards, and CSV exports.
+  - **Recycling Company**: Organization profile & verification workflow (`PENDING -> UNDER_REVIEW -> VERIFIED`), Reverse RFQ wanted tenders & offer acceptance, multi-branch MRF directory, vehicle fleet dispatch, weighbridge gross/tare/net tickets, outbound ERP webhooks, and ESG carbon tracking.
+  - **Administrator**: Real-time database dashboard & charts, user activation/suspension, company verification & document review, listing moderation & featured placements, spot price benchmark management, E-Manifest audit verification, review moderation, support helpdesk, audit logs, system settings, and announcements.
 - **Concurrency-Safe Material Reservation**:
   - Uses PostgreSQL `SELECT ... FOR UPDATE` row-level locking inside database transactions to prevent concurrent requests from over-allocating available quantities.
   - Atomic quantity reservation on acceptance and quantity restoration on cancellation.

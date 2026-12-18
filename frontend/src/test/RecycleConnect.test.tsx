@@ -74,6 +74,57 @@ vi.mock('../api/services', () => ({
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
     createAnnouncement: vi.fn(),
+    upsertBenchmark: vi.fn(),
+    getManifests: vi.fn(),
+    verifyManifest: vi.fn(),
+    setMaterialFeatured: vi.fn(),
+    getReviews: vi.fn(),
+    deleteReview: vi.fn(),
+    getSupportTickets: vi.fn(),
+    replySupportTicket: vi.fn(),
+    getImpactCertificates: vi.fn(),
+    getWebhooks: vi.fn(),
+    getSchedules: vi.fn(),
+  },
+  ecosystemApi: {
+    getBenchmarks: vi.fn(),
+    getWanted: vi.fn(),
+    createWanted: vi.fn(),
+    submitWantedOffer: vi.fn(),
+    respondOffer: vi.fn(),
+    getLeaderboard: vi.fn(),
+    getPassport: vi.fn(),
+    savePassport: vi.fn(),
+    getWatchlist: vi.fn(),
+    addWatchlist: vi.fn(),
+    removeWatchlist: vi.fn(),
+    getSavedSearches: vi.fn(),
+    createSavedSearch: vi.fn(),
+    deleteSavedSearch: vi.fn(),
+    getSchedules: vi.fn(),
+    createSchedule: vi.fn(),
+    updateScheduleStatus: vi.fn(),
+    getManifests: vi.fn(),
+    signOwnerManifest: vi.fn(),
+    recordCollectorHandoff: vi.fn(),
+    recordWeighbridge: vi.fn(),
+    getCounterOffers: vi.fn(),
+    createCounterOffer: vi.fn(),
+    respondCounterOffer: vi.fn(),
+    getMyImpact: vi.fn(),
+    getSmartMatches: vi.fn(),
+    getUserReviews: vi.fn(),
+    submitReview: vi.fn(),
+    getCompanyBranches: vi.fn(),
+    createCompanyBranch: vi.fn(),
+    getCompanyFleet: vi.fn(),
+    createCompanyVehicle: vi.fn(),
+    updateVehicleStatus: vi.fn(),
+    getWebhooks: vi.fn(),
+    createWebhook: vi.fn(),
+    toggleWebhook: vi.fn(),
+    getSupportTickets: vi.fn(),
+    createSupportTicket: vi.fn(),
   },
 }));
 
@@ -136,6 +187,25 @@ describe('RecycleConnect Frontend Suite', () => {
       totalPages: 1,
     });
     vi.mocked(services.notificationApi.list).mockResolvedValue({ items: [], unreadCount: 0 });
+    vi.mocked(services.publicApi.getAnnouncements).mockResolvedValue([]);
+    vi.mocked(services.ecosystemApi.getBenchmarks).mockResolvedValue([
+      {
+        id: 1,
+        category_id: 1,
+        category_name: 'Plastic',
+        city: 'Addis Ababa',
+        grade: 'HIGH',
+        min_price: 34,
+        avg_price: 42,
+        max_price: 50,
+        currency: 'ETB',
+        unit: 'kg',
+        trend_direction: 'UP',
+        change_percent: 6.5,
+      },
+    ]);
+    vi.mocked(services.ecosystemApi.getWanted).mockResolvedValue([]);
+    vi.mocked(services.ecosystemApi.getLeaderboard).mockResolvedValue([]);
   });
 
   it('renders landing page with live categories, materials, and database stats', async () => {
@@ -243,5 +313,87 @@ describe('RecycleConnect Frontend Suite', () => {
     await waitFor(() => {
       expect(services.requestApi.transition).toHaveBeenCalledWith(55, 'accept');
     });
+  });
+
+  it('renders Market Hub with commodity benchmarks, wanted board, and carbon calculator', async () => {
+    vi.mocked(services.ecosystemApi.getWanted).mockResolvedValue([
+      {
+        id: 9,
+        title: 'Bulk HDPE Flakes Needed',
+        category_name: 'Plastic',
+        company_name: 'EthioGreen Plc',
+        requester_name: 'EthioGreen Plc',
+        city: 'Addis Ababa',
+        required_quantity: 2000,
+        unit: 'kg',
+        target_price: 46,
+        currency: 'ETB',
+        preferred_quality: 'HIGH',
+        frequency: 'MONTHLY',
+        status: 'OPEN',
+        description: 'Monthly supply contract available.',
+      },
+    ]);
+    vi.mocked(services.ecosystemApi.getLeaderboard).mockResolvedValue([
+      { full_name: 'Abebe Owner', role: 'MATERIAL_OWNER', city: 'Addis Ababa', total_points: 650, actions_count: 5 },
+    ]);
+
+    const user = userEvent.setup();
+    renderApp(['/market-hub']);
+    expect(await screen.findByText(/Circular Market Intelligence & Demand Hub/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Addis Ababa/i)).length).toBeGreaterThan(0);
+    await user.click(await screen.findByRole('button', { name: /Wanted Materials/i }));
+    expect(await screen.findByText('Bulk HDPE Flakes Needed')).toBeInTheDocument();
+  });
+
+  it('renders Smart Matches and Impact & Rewards workspaces for authenticated users', async () => {
+    vi.mocked(services.authApi.me).mockResolvedValue({
+      id: 2,
+      fullName: 'Abebe Owner',
+      email: 'abebe@recycleconnect.et',
+      role: 'MATERIAL_OWNER',
+      accountStatus: 'ACTIVE',
+      emailVerified: true,
+    });
+    vi.mocked(services.ecosystemApi.getSmartMatches).mockResolvedValue([
+      {
+        matchType: 'WANTED_TENDER',
+        wantedTitle: 'Bulk Clear PET Wanted',
+        materialTitle: 'Clean Clear PET Bottles',
+        requesterName: 'EthioGreen Plc',
+        category_name: 'Plastic',
+        city: 'Addis Ababa',
+        requiredQuantity: 1200,
+        unit: 'kg',
+        target_price: 44,
+        currency: 'ETB',
+        matchScore: 92,
+      },
+    ]);
+
+    renderApp(['/dashboard/smart-matches']);
+    expect(await screen.findByText(/AI Smart Material Matchmaker/i)).toBeInTheDocument();
+    expect(await screen.findByText('Bulk Clear PET Wanted')).toBeInTheDocument();
+    expect(await screen.findByText(/92% Match Score/i)).toBeInTheDocument();
+  });
+
+  it('renders Admin Ecosystem Control Center for administrators', async () => {
+    vi.mocked(services.authApi.me).mockResolvedValue({
+      id: 1,
+      fullName: 'Platform Admin',
+      email: 'admin@recycleconnect.et',
+      role: 'ADMIN',
+      accountStatus: 'ACTIVE',
+      emailVerified: true,
+    });
+    vi.mocked(services.adminApi.getManifests).mockResolvedValue([]);
+    vi.mocked(services.adminApi.getSupportTickets).mockResolvedValue([]);
+    vi.mocked(services.adminApi.getReviews).mockResolvedValue([]);
+    vi.mocked(services.adminApi.getImpactCertificates).mockResolvedValue([]);
+    vi.mocked(services.adminApi.getSchedules).mockResolvedValue([]);
+    vi.mocked(services.adminApi.getWebhooks).mockResolvedValue([]);
+
+    renderApp(['/dashboard/admin/ecosystem']);
+    expect(await screen.findByText(/Circular Ecosystem & Compliance Console/i)).toBeInTheDocument();
   });
 });

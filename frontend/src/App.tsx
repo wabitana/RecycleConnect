@@ -7,6 +7,7 @@ import { LandingPage } from './pages/public/LandingPage';
 import { AboutPage } from './pages/public/AboutPage';
 import { BrowseMaterialsPage } from './pages/public/BrowseMaterialsPage';
 import { MaterialDetailsPage } from './pages/public/MaterialDetailsPage';
+import { MarketHubPage } from './pages/public/MarketHubPage';
 import { LoginPage } from './pages/public/LoginPage';
 import { RegisterPage } from './pages/public/RegisterPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/public/PasswordResetPages';
@@ -14,6 +15,17 @@ import { PrivacyPage, TermsPage } from './pages/public/LegalPages';
 import { ProfilePage } from './pages/shared/ProfilePage';
 import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { MessagesPage } from './pages/shared/MessagesPage';
+import {
+  CompanyOperationsPage,
+  ImpactAndRewardsPage,
+  ManifestsAndWeighbridgePage,
+  SchedulesAndRoutesPage,
+  SmartMatchesPage,
+  SupportCenterPage,
+  WantedBoardDashboardPage,
+  WatchlistAndAlertsPage,
+} from './pages/ecosystem/CircularWorkspaces';
+import { AdminEcosystemPage } from './pages/dashboard/admin/AdminEcosystemPage';
 import { OwnerOverviewPage } from './pages/dashboard/owner/OwnerOverviewPage';
 import { MyMaterialsPage } from './pages/dashboard/owner/MyMaterialsPage';
 import { MaterialFormPage } from './pages/dashboard/owner/MaterialFormPage';
@@ -43,6 +55,7 @@ export const AppRoutes: React.FC = () => (
     <Route path="/about" element={<AboutPage />} />
     <Route path="/materials" element={<BrowseMaterialsPage />} />
     <Route path="/materials/:id" element={<MaterialDetailsPage />} />
+    <Route path="/market-hub" element={<MarketHubPage />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -50,10 +63,18 @@ export const AppRoutes: React.FC = () => (
     <Route path="/privacy" element={<PrivacyPage />} />
     <Route path="/terms" element={<TermsPage />} />
 
-    {/* Shared Authenticated Pages */}
+    {/* Shared Authenticated & Ecosystem Workspaces */}
     <Route path="/dashboard/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
     <Route path="/dashboard/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
     <Route path="/dashboard/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
+    <Route path="/dashboard/support" element={<ProtectedRoute><SupportCenterPage /></ProtectedRoute>} />
+    <Route path="/dashboard/smart-matches" element={<ProtectedRoute><SmartMatchesPage /></ProtectedRoute>} />
+    <Route path="/dashboard/watchlist" element={<ProtectedRoute><WatchlistAndAlertsPage /></ProtectedRoute>} />
+    <Route path="/dashboard/wanted" element={<ProtectedRoute><WantedBoardDashboardPage /></ProtectedRoute>} />
+    <Route path="/dashboard/schedules" element={<ProtectedRoute><SchedulesAndRoutesPage /></ProtectedRoute>} />
+    <Route path="/dashboard/manifests" element={<ProtectedRoute><ManifestsAndWeighbridgePage /></ProtectedRoute>} />
+    <Route path="/dashboard/impact" element={<ProtectedRoute><ImpactAndRewardsPage /></ProtectedRoute>} />
+    <Route path="/dashboard/company/operations" element={<ProtectedRoute allowedRoles={['RECYCLING_COMPANY']}><CompanyOperationsPage /></ProtectedRoute>} />
 
     {/* Material Owner Dashboard */}
     <Route path="/dashboard/owner" element={<ProtectedRoute allowedRoles={['MATERIAL_OWNER']}><OwnerOverviewPage /></ProtectedRoute>} />
@@ -80,6 +101,7 @@ export const AppRoutes: React.FC = () => (
     <Route path="/dashboard/admin/requests" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminRequestsPage /></ProtectedRoute>} />
     <Route path="/dashboard/admin/categories" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminCategoriesPage /></ProtectedRoute>} />
     <Route path="/dashboard/admin/reports" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminReportsPage /></ProtectedRoute>} />
+    <Route path="/dashboard/admin/ecosystem" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminEcosystemPage /></ProtectedRoute>} />
     <Route path="/dashboard/admin/analytics" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminOverviewPage analyticsFocus /></ProtectedRoute>} />
     <Route path="/dashboard/admin/audit-logs" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminAuditLogsPage /></ProtectedRoute>} />
     <Route path="/dashboard/admin/settings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminSettingsPage /></ProtectedRoute>} />

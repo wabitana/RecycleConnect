@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare } from 'lucide-react';
+import { Download, Handshake, MessageSquare } from 'lucide-react';
 import { requestApi } from '../../../api/services';
 import { extractApiError } from '../../../api/client';
 import { useToast } from '../../../context/ToastContext';
+import { downloadCsv } from '../../../utils/exportCsv';
 import type { MaterialRequest, PagedResponse } from '../../../types';
 import { DashboardLayout } from '../../../components/layout/DashboardLayout';
+import { CounterOfferModal } from '../../../components/ecosystem/CounterOfferModal';
 import { ConfirmDialog, EmptyState, LoadingSpinner, Pagination, StatusBadge } from '../../../components/common/UI';
 
 export const MyRequestsPage: React.FC<{ title?: string }> = ({ title = 'My Material Requests' }) => {
@@ -15,6 +17,7 @@ export const MyRequestsPage: React.FC<{ title?: string }> = ({ title = 'My Mater
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [cancelTarget, setCancelTarget] = useState<MaterialRequest | null>(null);
+  const [negotiateTarget, setNegotiateTarget] = useState<MaterialRequest | null>(null);
 
   const load = async (targetPage = page) => {
     setLoading(true);
@@ -52,11 +55,32 @@ export const MyRequestsPage: React.FC<{ title?: string }> = ({ title = 'My Mater
             <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
             <p className="text-sm text-slate-500">Monitor approval status, pickup readiness, and owner communications.</p>
           </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-            className="input-field w-48"
-          >
+          <div className="flex items-center gap-2">
+            {data && data.items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => downloadCsv('my-requests.csv', data.items.map((r) => ({
+                  id: r.id,
+                  material: r.materialTitle,
+                  owner: r.ownerName,
+                  city: r.materialCity,
+                  quantity: r.requestedQuantity,
+                  unit: r.materialUnit,
+                  proposedPrice: r.proposedPrice,
+                  currency: r.currency,
+                  status: r.status,
+                  createdAt: r.createdAt,
+                })))}
+                className="btn-secondary text-xs"
+              >
+                <Download className="h-3.5 w-3.5" /> Export CSV
+              </button>
+            )}
+            <select
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+              className="input-field w-48"
+            >
             <option value="">All Statuses</option>
             <option value="PENDING">Pending</option>
             <option value="ACCEPTED">Accepted</option>
@@ -65,6 +89,7 @@ export const MyRequestsPage: React.FC<{ title?: string }> = ({ title = 'My Mater
             <option value="REJECTED">Rejected</option>
             <option value="CANCELLED">Cancelled</option>
           </select>
+          </div>
         </div>
 
         {loading ? (
@@ -101,6 +126,13 @@ export const MyRequestsPage: React.FC<{ title?: string }> = ({ title = 'My Mater
                       <MessageSquare className="h-3.5 w-3.5" /> Message
                     </Link>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setNegotiateTarget(r)}
+                    className="btn-secondary px-3 py-1.5 text-xs"
+                  >
+                    <Handshake className="h-3.5 w-3.5" /> Negotiate
+                  </button>
                   {(r.status === 'PENDING' || r.status === 'ACCEPTED') && (
                     <button onClick={() => setCancelTarget(r)} className="btn-danger px-3 py-1.5 text-xs">
                       Cancel Request
@@ -122,6 +154,11 @@ export const MyRequestsPage: React.FC<{ title?: string }> = ({ title = 'My Mater
         danger
         onConfirm={handleCancel}
         onCancel={() => setCancelTarget(null)}
+      />
+      <CounterOfferModal
+        request={negotiateTarget}
+        onClose={() => setNegotiateTarget(null)}
+        onUpdated={() => load(page)}
       />
     </DashboardLayout>
   );

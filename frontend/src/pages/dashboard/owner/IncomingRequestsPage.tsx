@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare } from 'lucide-react';
+import { Handshake, MessageSquare } from 'lucide-react';
 import { requestApi } from '../../../api/services';
 import { extractApiError } from '../../../api/client';
 import { useToast } from '../../../context/ToastContext';
 import type { MaterialRequest, PagedResponse } from '../../../types';
 import { DashboardLayout } from '../../../components/layout/DashboardLayout';
+import { CounterOfferModal } from '../../../components/ecosystem/CounterOfferModal';
 import { EmptyState, LoadingSpinner, Pagination, StatusBadge } from '../../../components/common/UI';
 
 export const IncomingRequestsPage: React.FC = () => {
@@ -15,6 +16,7 @@ export const IncomingRequestsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [negotiateTarget, setNegotiateTarget] = useState<MaterialRequest | null>(null);
 
   const load = async (targetPage = page) => {
     setLoading(true);
@@ -105,6 +107,13 @@ export const IncomingRequestsPage: React.FC = () => {
                         <MessageSquare className="h-3.5 w-3.5" /> Message
                       </Link>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setNegotiateTarget(r)}
+                      className="btn-secondary px-3 py-1.5 text-xs"
+                    >
+                      <Handshake className="h-3.5 w-3.5" /> Negotiate
+                    </button>
                     {r.status === 'PENDING' && (
                       <>
                         <button disabled={busyId === r.id} onClick={() => handleAction(r.id, 'accept')} className="btn-primary px-3 py-1.5 text-xs">
@@ -138,6 +147,11 @@ export const IncomingRequestsPage: React.FC = () => {
           </div>
         )}
       </div>
+      <CounterOfferModal
+        request={negotiateTarget}
+        onClose={() => setNegotiateTarget(null)}
+        onUpdated={() => load(page)}
+      />
     </DashboardLayout>
   );
 };

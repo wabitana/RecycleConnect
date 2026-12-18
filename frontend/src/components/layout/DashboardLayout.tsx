@@ -2,20 +2,28 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Activity,
+  Award,
   BarChart3,
   Bell,
+  Bookmark,
   Building2,
+  CalendarClock,
   ClipboardList,
   FileCheck2,
   FolderTree,
+  HelpCircle,
   History,
   LayoutDashboard,
+  Megaphone,
   MessageSquare,
   Package,
   PlusCircle,
+  Scale,
   Search,
   Settings,
   ShieldAlert,
+  Sparkles,
+  Truck,
   User,
   Users,
 } from 'lucide-react';
@@ -40,6 +48,11 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           { to: '/dashboard/owner/materials', label: 'My Materials', icon: <Package className="h-4 w-4" /> },
           { to: '/dashboard/owner/materials/new', label: 'Add Material', icon: <PlusCircle className="h-4 w-4" /> },
           { to: '/dashboard/owner/requests', label: 'Incoming Requests', icon: <ClipboardList className="h-4 w-4" /> },
+          { to: '/dashboard/smart-matches', label: 'Smart Matches', icon: <Sparkles className="h-4 w-4" /> },
+          { to: '/dashboard/wanted', label: 'Wanted Tenders', icon: <Megaphone className="h-4 w-4" /> },
+          { to: '/dashboard/schedules', label: 'Pickup Schedules', icon: <CalendarClock className="h-4 w-4" /> },
+          { to: '/dashboard/manifests', label: 'E-Manifests', icon: <FileCheck2 className="h-4 w-4" /> },
+          { to: '/dashboard/impact', label: 'ESG & Eco-Points', icon: <Award className="h-4 w-4" /> },
         ];
       case 'INDIVIDUAL_COLLECTOR':
         return [
@@ -47,6 +60,12 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           { to: '/materials', label: 'Browse Materials', icon: <Search className="h-4 w-4" /> },
           { to: '/dashboard/collector/requests', label: 'My Requests', icon: <ClipboardList className="h-4 w-4" /> },
           { to: '/dashboard/collector/history', label: 'Collection History', icon: <History className="h-4 w-4" /> },
+          { to: '/dashboard/smart-matches', label: 'Smart Matches', icon: <Sparkles className="h-4 w-4" /> },
+          { to: '/dashboard/watchlist', label: 'Watchlist & Alerts', icon: <Bookmark className="h-4 w-4" /> },
+          { to: '/dashboard/wanted', label: 'Post Wanted RFQ', icon: <Megaphone className="h-4 w-4" /> },
+          { to: '/dashboard/schedules', label: 'Routes & Schedules', icon: <CalendarClock className="h-4 w-4" /> },
+          { to: '/dashboard/manifests', label: 'Pickup E-Manifests', icon: <FileCheck2 className="h-4 w-4" /> },
+          { to: '/dashboard/impact', label: 'ESG & Eco-Points', icon: <Award className="h-4 w-4" /> },
         ];
       case 'RECYCLING_COMPANY':
         return [
@@ -54,6 +73,12 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           { to: '/dashboard/company/profile', label: 'Company & Verification', icon: <Building2 className="h-4 w-4" /> },
           { to: '/materials', label: 'Discover Materials', icon: <Search className="h-4 w-4" /> },
           { to: '/dashboard/company/requests', label: 'Bulk Requests', icon: <ClipboardList className="h-4 w-4" /> },
+          { to: '/dashboard/smart-matches', label: 'Feedstock Matches', icon: <Sparkles className="h-4 w-4" /> },
+          { to: '/dashboard/wanted', label: 'Procurement RFQs', icon: <Megaphone className="h-4 w-4" /> },
+          { to: '/dashboard/manifests', label: 'Weighbridge & Manifests', icon: <Scale className="h-4 w-4" /> },
+          { to: '/dashboard/company/operations', label: 'Fleet, MRF & Webhooks', icon: <Truck className="h-4 w-4" /> },
+          { to: '/dashboard/schedules', label: 'Pickup Schedules', icon: <CalendarClock className="h-4 w-4" /> },
+          { to: '/dashboard/impact', label: 'EPR & ESG Reports', icon: <Award className="h-4 w-4" /> },
         ];
       case 'ADMIN':
         return [
@@ -64,6 +89,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           { to: '/dashboard/admin/requests', label: 'Requests', icon: <ClipboardList className="h-4 w-4" /> },
           { to: '/dashboard/admin/categories', label: 'Categories', icon: <FolderTree className="h-4 w-4" /> },
           { to: '/dashboard/admin/reports', label: 'Reports & Disputes', icon: <ShieldAlert className="h-4 w-4" /> },
+          { to: '/dashboard/admin/ecosystem', label: 'Ecosystem & Compliance', icon: <Scale className="h-4 w-4" /> },
           { to: '/dashboard/admin/analytics', label: 'Analytics', icon: <BarChart3 className="h-4 w-4" /> },
           { to: '/dashboard/admin/audit-logs', label: 'Audit Logs', icon: <Activity className="h-4 w-4" /> },
           { to: '/dashboard/admin/settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
@@ -76,6 +102,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const sharedNav: NavItem[] = [
     { to: '/dashboard/messages', label: 'Messages', icon: <MessageSquare className="h-4 w-4" /> },
     { to: '/dashboard/notifications', label: 'Notifications', icon: <Bell className="h-4 w-4" /> },
+    { to: '/dashboard/support', label: 'Support Helpdesk', icon: <HelpCircle className="h-4 w-4" /> },
     { to: '/dashboard/profile', label: 'My Profile', icon: <User className="h-4 w-4" /> },
   ];
 

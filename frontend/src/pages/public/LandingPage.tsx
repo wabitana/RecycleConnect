@@ -14,7 +14,7 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
-import { materialApi, publicApi } from '../../api/services';
+import { ecosystemApi, materialApi, publicApi } from '../../api/services';
 import type { Material, MaterialCategory } from '../../types';
 import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
@@ -60,6 +60,8 @@ export const LandingPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categories, setCategories] = useState<MaterialCategory[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [benchmarks, setBenchmarks] = useState<Array<Record<string, unknown>>>([]);
+  const [announcements, setAnnouncements] = useState<Array<{ id: number; title: string; content: string }>>([]);
   const [stats, setStats] = useState<{
     availableMaterials: number;
     verifiedCompanies: number;
@@ -71,6 +73,8 @@ export const LandingPage: React.FC = () => {
     materialApi.getCategories(true).then(setCategories).catch(() => {});
     materialApi.search({ page: 1, pageSize: 6, sortBy: 'newest' }).then((res) => setMaterials(res.items)).catch(() => {});
     publicApi.getStats().then(setStats).catch(() => {});
+    publicApi.getAnnouncements().then(setAnnouncements).catch(() => {});
+    ecosystemApi.getBenchmarks().then(setBenchmarks).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -104,6 +108,29 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-white overflow-x-hidden">
       <Navbar />
+      {announcements.length > 0 && (
+        <div className="bg-forest-900 text-emerald-100 px-4 py-2 text-center text-xs font-medium">
+          <span className="font-bold text-emerald-300 mr-2">{announcements[0].title}:</span>
+          {announcements[0].content}
+        </div>
+      )}
+      {benchmarks.length > 0 && (
+        <div className="border-b border-slate-200 bg-slate-900/95 text-slate-200 px-4 py-2 overflow-x-auto">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 text-xs whitespace-nowrap">
+            <div className="flex items-center gap-5">
+              <span className="font-bold uppercase tracking-wider text-emerald-400">Spot Index (ETB/kg):</span>
+              {benchmarks.slice(0, 5).map((b) => (
+                <span key={String(b.id)} className="text-slate-300">
+                  <strong className="text-white">{String(b.category_name)}</strong>: {String(b.avg_price)} {String(b.currency)}
+                </span>
+              ))}
+            </div>
+            <Link to="/market-hub" className="font-semibold text-emerald-300 hover:underline shrink-0">
+              Market Hub &amp; Wanted Board &rarr;
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Hero Section with Mesh Gradient, Architectural Grid, Particle Canvas & 3D Scene */}
       <section className="relative border-b border-slate-200/80 mesh-hero overflow-hidden">

@@ -54,6 +54,12 @@ public class AdminServlet extends BaseServlet {
                         adminService.listAuditLogs(req.getParameter("action"), page, pageSize));
                 case "/settings" -> JsonUtil.writeSuccess(resp, 200, "System settings", adminService.getSettings());
                 case "/announcements" -> JsonUtil.writeSuccess(resp, 200, "Announcements", adminService.listAnnouncements(false));
+                case "/manifests" -> JsonUtil.writeSuccess(resp, 200, "All digital manifests", registry(req).getEcosystemService().adminListManifests());
+                case "/reviews" -> JsonUtil.writeSuccess(resp, 200, "All reviews", registry(req).getEcosystemService().adminListReviews());
+                case "/support-tickets" -> JsonUtil.writeSuccess(resp, 200, "All support tickets", registry(req).getEcosystemService().adminListTickets());
+                case "/impact-certificates" -> JsonUtil.writeSuccess(resp, 200, "All ESG certificates", registry(req).getEcosystemService().adminListCertificates());
+                case "/webhooks" -> JsonUtil.writeSuccess(resp, 200, "All webhooks", registry(req).getEcosystemService().adminListWebhooks());
+                case "/schedules" -> JsonUtil.writeSuccess(resp, 200, "All pickup schedules", registry(req).getEcosystemService().adminListSchedules());
                 default -> throw new NotFoundException("Admin endpoint not found");
             }
         });
@@ -78,6 +84,13 @@ public class AdminServlet extends BaseServlet {
                 Map<String, String> body = JsonUtil.readBody(req, Map.class);
                 var created = adminService.createAnnouncement(body.get("title"), body.get("content"), body.get("audience"), admin, getClientIp(req));
                 JsonUtil.writeSuccess(resp, 201, "Announcement published", created);
+                return;
+            }
+            if ("/benchmarks".equals(path)) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+                JsonUtil.writeSuccess(resp, 200, "Price benchmark updated",
+                        registry(req).getEcosystemService().upsertBenchmark(admin, body, getClientIp(req)));
                 return;
             }
             throw new NotFoundException("Admin endpoint not found");
@@ -169,6 +182,49 @@ public class AdminServlet extends BaseServlet {
                 return;
             }
 
+            if (path.matches("^/manifests/\\d+/verify$")) {
+                long reqId = parseIdSegment(path.split("/")[2], "request ID");
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                JsonUtil.writeSuccess(resp, 200, "Manifest status updated",
+                        registry(req).getEcosystemService().adminVerifyManifest(reqId, admin, body.getOrDefault("status", "VERIFIED"), body.get("notes"), ip));
+                return;
+            }
+
+            if (path.matches("^/materials/\\d+/featured$")) {
+                long matId = parseIdSegment(path.split("/")[2], "material ID");
+                @SuppressWarnings("unchecked")
+                Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+                boolean featured = body.get("featured") instanceof Boolean b && b;
+                registry(req).getEcosystemService().adminSetFeatured(matId, admin, featured, ip);
+                JsonUtil.writeSuccess(resp, 200, "Material featured state updated", null);
+                return;
+            }
+
+            if (path.matches("^/support-tickets/\\d+/reply$")) {
+                long ticketId = parseIdSegment(path.split("/")[2], "ticket ID");
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                JsonUtil.writeSuccess(resp, 200, "Support ticket updated",
+                        registry(req).getEcosystemService().adminReplyTicket(ticketId, admin, body.getOrDefault("status", "RESOLVED"), body.get("adminReply"), ip));
+                return;
+            }
+
+            throw new NotFoundException("Admin endpoint not found");
+        });
+    }
+
+    @Override
+    protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        handle(resp, () -> {
+            User admin = requireRole(req, UserRole.ADMIN);
+            String path = req.getPathInfo() != null ? req.getPathInfo() : "";
+            if (path.matches("^/reviews/\\d+$")) {
+                long reviewId = parseIdSegment(path.split("/")[2], "review ID");
+                registry(req).getEcosystemService().adminDeleteReview(reviewId, admin, getClientIp(req));
+                JsonUtil.writeSuccess(resp, 200, "Review removed", null);
+                return;
+            }
             throw new NotFoundException("Admin endpoint not found");
         });
     }

@@ -2,7 +2,7 @@
 
 ## Schema Overview
 
-The schema (`database/schema.sql` and `backend/src/main/resources/db/migrations/`) defines 19 normalized relational tables using `TIMESTAMPTZ` for timestamps, `NUMERIC(14,3)` for quantities, `NUMERIC(14,2)` for prices, foreign keys, check constraints, and search indexes.
+The schema (`database/schema.sql`, `database/migrations/`, and `backend/src/main/resources/db/migrations/`) defines 34 normalized relational tables across migrations V1, V2, and V3 using `TIMESTAMPTZ` for timestamps, `NUMERIC(14,3)` for quantities, `NUMERIC(14,2)` for prices, foreign keys, check constraints, and search indexes.
 
 ### Core Tables
 
@@ -23,3 +23,17 @@ The schema (`database/schema.sql` and `backend/src/main/resources/db/migrations/
 15. **`password_reset_tokens`**: SHA-256 hashed single-use reset tokens with expiration.
 16. **`system_settings`** & **`announcements`**: Configurable platform defaults and admin notices.
 17. **`schema_migrations`**: Ordered migration tracking.
+
+### Circular Ecosystem Tables (V3 Migration)
+
+18. **`material_passports`**: Digital Resource Passports linked to materials (`passport_code`, `origin_source`, `composition_details`, `contamination_level`, `deconstructability_score`, `hazardous_free`, CO₂/water/energy estimates).
+19. **`wanted_requests`** & **`wanted_offers`**: Reverse RFQ buyer tenders (`frequency`, `required_quantity`, `target_price`) and supplier response offers.
+20. **`saved_materials`** & **`saved_searches`**: User watchlists and persistent supply alert criteria.
+21. **`price_benchmarks`**: Regional commodity min/avg/max spot price index and trends (`UP`, `DOWN`, `STABLE`).
+22. **`company_branches`** & **`company_fleet_vehicles`**: Verified recycling company MRF locations, intake capacities, and collection vehicles (`COMPACTOR`, `FLATBED_TRUCK`, `VAN`, `TRICYCLE`, `ROLL_OFF`).
+23. **`pickup_schedules`**: Recurring (`ONCE`, `WEEKLY`, `BIWEEKLY`, `MONTHLY`) pickup schedules with route sequencing (`route_order`).
+24. **`collection_manifests`**: Chain-of-custody E-Manifests auto-created on request acceptance, capturing `handoff_code`, GPS `pickup_coordinates`, safety checks, and weighbridge gross/tare/net weights & inspection grade.
+25. **`counter_offers`**: Request-scoped price/quantity negotiation history between owners and collectors/companies.
+26. **`impact_certificates`** & **`eco_reward_ledger`**: Verified ESG environmental savings certificates and gamified Eco-Points awards issued atomically upon `COMPLETED` collections.
+27. **`api_webhooks`**: Outbound ERP integration endpoints for verified recycling companies and admins.
+28. **`support_tickets`**: User support and dispute/operations helpdesk tickets with admin responses.

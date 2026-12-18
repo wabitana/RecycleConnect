@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Star } from 'lucide-react';
 import { adminApi } from '../../../api/services';
 import { extractApiError } from '../../../api/client';
 import { useToast } from '../../../context/ToastContext';
@@ -34,6 +35,16 @@ export const AdminMaterialsPage: React.FC = () => {
     try {
       await adminApi.moderateMaterial(id, status);
       showToast(`Material set to ${status}`, 'success');
+      load(page);
+    } catch (err) {
+      showToast(extractApiError(err).message, 'error');
+    }
+  };
+
+  const toggleFeatured = async (m: Material) => {
+    try {
+      await adminApi.setMaterialFeatured(m.id, !m.featured);
+      showToast(m.featured ? 'Removed from featured listings' : 'Marked as featured listing', 'success');
       load(page);
     } catch (err) {
       showToast(extractApiError(err).message, 'error');
@@ -87,6 +98,19 @@ export const AdminMaterialsPage: React.FC = () => {
                       <td className="px-4 py-3">{m.availableQuantity} / {m.quantity} {m.unit}</td>
                       <td className="px-4 py-3"><StatusBadge status={m.availabilityStatus} /></td>
                       <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleFeatured(m)}
+                          className={`px-2.5 py-1 text-xs rounded-lg border inline-flex items-center gap-1 ${
+                            m.featured
+                              ? 'bg-amber-50 text-amber-800 border-amber-300'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                          title={m.featured ? 'Unfeature listing' : 'Feature on Marketplace'}
+                        >
+                          <Star className={`h-3.5 w-3.5 ${m.featured ? 'fill-amber-400 text-amber-500' : ''}`} />
+                          {m.featured ? 'Featured' : 'Feature'}
+                        </button>
                         {m.availabilityStatus !== 'INACTIVE' && (
                           <button onClick={() => moderate(m.id, 'INACTIVE')} className="btn-secondary px-2.5 py-1 text-xs">
                             Deactivate

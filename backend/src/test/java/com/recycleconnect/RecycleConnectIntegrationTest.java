@@ -290,6 +290,126 @@ class RecycleConnectIntegrationTest {
         assertTrue(logs.getItems().stream().anyMatch(l -> "USER_STATUS_CHANGED".equals(l.getAction())));
     }
 
+    @Test
+    void circularEcosystemWorkflowsAndRbac() {
+        User admin = createAdmin();
+        UserDto owner = registerUser("Yohannes Owner", "yohannes@example.et", "MATERIAL_OWNER", "Addis Ababa");
+        UserDto collector = registerUser("Tigist Collector", "tigist@example.et", "INDIVIDUAL_COLLECTOR", "Addis Ababa");
+        UserDto companyUser = registerCompany("EthioGreen Plc", "ethiogreen@example.et", "TIN-EG-999");
+
+        // Unverified company cannot publish wanted tender or create fleet
+        long catId = registry.getCategoryRepository().findAll(true).get(0).getId();
+        assertThrows(ForbiddenException.class, () -> registry.getEcosystemService().createWanted(
+                companyUser.getId(), UserRole.RECYCLING_COMPANY,
+                java.util.Map.of("categoryId", catId, "title", "Need PET", "description", "Monthly bales",
+                        "city", "Addis Ababa", "requiredQuantity", 1000, "targetPrice", 35)));
+
+        // Admin approves company
+        registry.getAdminService().updateCompanyVerification(
+                companyUser.getCompanyId(), VerificationStatus.VERIFIED, null, admin, "127.0.0.1");
+
+        // Verified company manages branches, fleet, webhooks, and wanted tender
+        var branch = registry.getEcosystemService().createBranch(companyUser.getId(), UserRole.RECYCLING_COMPANY,
+                java.util.Map.of("branchName", "Akaki Kaliti MRF", "city", "Addis Ababa",
+                        "address", "Industrial Park Rd 4", "intakeCapacityTons", 120));
+        assertNotNull(branch.get("id"));
+
+        var vehicle = registry.getEcosystemService().createFleetVehicle(companyUser.getId(), UserRole.RECYCLING_COMPANY,
+                java.util.Map.of("vehicleName", "Isuzu Compactor 1", "plateNumber", "AA-3-44120",
+                        "vehicleType", "COMPACTOR", "capacityKg", 5000));
+        assertNotNull(vehicle.get("id"));
+
+        var webhook = registry.getEcosystemService().createWebhook(companyUser.getId(), UserRole.RECYCLING_COMPANY,
+                java.util.Map.of("targetUrl", "https://erp.ethiogreen.et/hooks", "eventType", "COLLECTION_COMPLETED"));
+        assertNotNull(webhook.get("id"));
+
+        var wanted = registry.getEcosystemService().createWanted(companyUser.getId(), UserRole.RECYCLING_COMPANY,
+                java.util.Map.of("categoryId", catId, "title", "Bulk Clear PET Wanted",
+                        "description", "Seeking clean sorted PET flakes/bottles", "city", "Addis Ababa",
+                        "requiredQuantity", 1500, "targetPrice", 42, "frequency", "MONTHLY"));
+        long wantedId = ((Number) wanted.get("id")).longValue();
+
+        // Owner publishes material + Digital Resource Passport + responds to wanted tender
+        Material mat = registry.getMaterialService().createMaterial(
+                owner.getId(), UserRole.MATERIAL_OWNER, sampleMaterial(catId, "Sorted Clear PET Flakes", "600"));
+        var passport = registry.getEcosystemService().upsertPassport(mat.getId(), owner.getId(), UserRole.MATERIAL_OWNER,
+                java.util.Map.of("originSource", "Bole Bottling Plant", "compositionDetails", "98% Clear PET",
+                        "contaminationLevel", "LOW", "deconstructabilityScore", 94, "hazardousFree", true));
+        assertNotNull(passport.get("passport_code"));
+
+        // Collector cannot overwrite another owner's Resource Passport
+        assertThrows(ForbiddenException.class, () -> registry.getEcosystemService().upsertPassport(
+                mat.getId(), collector.getId(), UserRole.INDIVIDUAL_COLLECTOR,
+                java.util.Map.of("originSource", "Tamper")));
+
+        var offer = registry.getEcosystemService().submitOfferToWanted(wantedId, owner.getId(), UserRole.MATERIAL_OWNER,
+                java.util.Map.of("materialId", mat.getId(), "offeredQuantity", 600, "unitPrice", 43,
+                        "message", "Ready at Bole warehouse"));
+        long offerId = ((Number) offer.get("id")).longValue();
+        var acceptedOffer = registry.getEcosystemService().respondOffer(offerId, companyUser.getId(), UserRole.RECYCLING_COMPANY, true);
+        assertEquals("ACCEPTED", acceptedOffer.get("status"));
+
+        // Watchlist, Saved Search Alerts, Benchmarks & Smart Matches
+        registry.getEcosystemService().addToWatchlist(collector.getId(), mat.getId());
+        assertEquals(1, registry.getEcosystemService().listWatchlist(collector.getId()).size());
+        var savedSearch = registry.getEcosystemService().createSavedSearch(collector.getId(),
+                java.util.Map.of("name", "Addis PET Watch", "keyword", "PET", "city", "Addis"));
+        assertNotNull(savedSearch.get("id"));
+        assertFalse(registry.getEcosystemService().listBenchmarks().isEmpty());
+        assertFalse(registry.getEcosystemService().getSmartMatches(companyUser.getId(), UserRole.RECYCLING_COMPANY).isEmpty());
+
+        // Request -> Counter-Offer -> Accept (auto creates E-Manifest) -> Ready -> Complete (auto issues ESG Impact + Eco-Points)
+        RequestCreateDto reqDto = new RequestCreateDto();
+        reqDto.setMaterialId(mat.getId());
+        reqDto.setRequestedQuantity(new BigDecimal("250"));
+        reqDto.setProposedPrice(new BigDecimal("10000"));
+        reqDto.setRequestType("COLLECTION");
+        MaterialRequest req = registry.getMaterialRequestService().createRequest(companyUser.getId(), UserRole.RECYCLING_COMPANY, reqDto);
+
+        var counter = registry.getEcosystemService().createCounterOffer(req.getId(), owner.getId(), UserRole.MATERIAL_OWNER,
+                java.util.Map.of("proposedPrice", 10750, "proposedQuantity", 250, "note", "Loaded on pallets"));
+        long counterId = ((Number) counter.get("id")).longValue();
+        var counterAccepted = registry.getEcosystemService().respondCounterOffer(counterId, companyUser.getId(), UserRole.RECYCLING_COMPANY, true);
+        assertEquals("ACCEPTED", counterAccepted.get("status"));
+
+        registry.getMaterialRequestService().acceptRequest(req.getId(), owner.getId(), UserRole.MATERIAL_OWNER, null);
+        assertFalse(registry.getEcosystemService().listMyManifests(companyUser.getId()).isEmpty());
+
+        // Sign owner manifest & submit weighbridge ticket + admin verify
+        registry.getEcosystemService().signOwnerManifest(req.getId(), owner.getId(), UserRole.MATERIAL_OWNER, "Signed at gate");
+        var weighed = registry.getEcosystemService().recordWeighbridge(req.getId(), companyUser.getId(), UserRole.RECYCLING_COMPANY,
+                java.util.Map.of("grossWeightKg", 265, "tareWeightKg", 15, "contaminationPercent", 2, "inspectionGrade", "GRADE_A"));
+        assertEquals(0, new BigDecimal("250").compareTo(new BigDecimal(weighed.get("net_weight_kg").toString())));
+        var verifiedManifest = registry.getEcosystemService().adminVerifyManifest(req.getId(), admin, "VERIFIED", "Audited OK", "127.0.0.1");
+        assertEquals("VERIFIED", verifiedManifest.get("status"));
+
+        registry.getMaterialRequestService().markReadyForCollection(req.getId(), owner.getId(), UserRole.MATERIAL_OWNER, null);
+        registry.getMaterialRequestService().completeCollection(req.getId(), owner.getId(), UserRole.MATERIAL_OWNER, null);
+
+        // Verify Impact Certificate & Eco-Points generated for both owner and company
+        var ownerImpact = registry.getEcosystemService().getMyImpact(owner.getId());
+        var certs = (List<?>) ownerImpact.get("certificates");
+        assertFalse(certs.isEmpty(), "Impact certificate should be issued on completion");
+        assertFalse(registry.getEcosystemService().getLeaderboard().isEmpty());
+
+        // Post-completion review + Admin featured toggle + Support ticket
+        var txs = registry.getMaterialRequestService().getUserTransactions(companyUser.getId());
+        var review = registry.getEcosystemService().submitReview(companyUser.getId(),
+                java.util.Map.of("transactionId", txs.get(0).getId(), "rating", 5, "comment", "Clean baled PET"));
+        assertEquals(5, ((Number) review.get("rating")).intValue());
+        assertEquals(1, ((List<?>) registry.getEcosystemService().getUserReviews(owner.getId()).get("reviews")).size());
+
+        registry.getEcosystemService().adminSetFeatured(mat.getId(), admin, true, "127.0.0.1");
+        assertTrue(registry.getMaterialRepository().findById(mat.getId()).orElseThrow().isFeatured());
+
+        var ticket = registry.getEcosystemService().createTicket(collector.getId(),
+                java.util.Map.of("subject", "Scale calibration question", "category", "OPERATIONS", "priority", "MEDIUM",
+                        "description", "How to log digital scale weight?"));
+        var replied = registry.getEcosystemService().adminReplyTicket(((Number) ticket.get("id")).longValue(), admin,
+                "RESOLVED", "Use the Manifests & Weighbridge workspace.", "127.0.0.1");
+        assertEquals("RESOLVED", replied.get("status"));
+    }
+
     private UserDto registerUser(String name, String email, String role, String city) {
         RegisterRequest req = new RegisterRequest();
         req.setFullName(name);

@@ -25,7 +25,8 @@ public class DatabaseMigrator {
 
     private static final List<Migration> MIGRATIONS = List.of(
             new Migration("V1", "Initial RecycleConnect relational schema", "/db/migrations/V1__initial_schema.sql"),
-            new Migration("V2", "Seed default roles, categories, and system settings", "/db/migrations/V2__seed_categories_and_settings.sql")
+            new Migration("V2", "Seed default roles, categories, and system settings", "/db/migrations/V2__seed_categories_and_settings.sql"),
+            new Migration("V3", "Circular ecosystem features (passports, RFQs, manifests, fleet, ESG, rewards)", "/db/migrations/V3__circular_ecosystem_features.sql")
     );
 
     private final DataSource dataSource;
