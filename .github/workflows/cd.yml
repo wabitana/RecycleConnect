@@ -82,6 +82,8 @@ jobs:
           sudo apt-get update && sudo apt-get install -y postgresql-client
           psql "$NEON_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql
           psql "$NEON_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/V2__seed_categories_and_settings.sql
+          psql "$NEON_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/V3__circular_ecosystem_features.sql
+          psql "$NEON_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/V4__email_verification_2fa_and_contact.sql
 
   deploy-production:
     name: Deploy to Target Server (SSH / Webhook)
