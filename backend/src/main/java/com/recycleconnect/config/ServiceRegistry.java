@@ -109,6 +109,7 @@ public class ServiceRegistry implements AutoCloseable {
                 analyticsRepository, userRepository, companyRepository, materialRepository,
                 categoryRepository, requestRepository, reportRepository, auditLogRepository, notificationService);
         this.adminService.setEmailService(emailService);
+        this.adminService.setAuthService(authService);
     }
 
     public EcosystemRepository getEcosystemRepository() { return ecosystemRepository; }

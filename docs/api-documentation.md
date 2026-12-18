@@ -86,7 +86,10 @@ Validation failures return `422 Unprocessable Entity` with a field-keyed `errors
 ## Administration (`/api/admin/*` — `ADMIN` only)
 
 - `GET /api/admin/dashboard` — Real DB metrics + category/location/status/growth analytics + recent activity.
-- `GET /api/admin/users` | `PUT /api/admin/users/{id}/status`
+- `GET /api/admin/users` (filters: `search`, `role`, `status`, `emailVerified`, `sortBy`, `page`, `pageSize`) | `GET /api/admin/users/counts` | `GET /api/admin/users/{id}`
+- `POST /api/admin/users` | `PUT /api/admin/users/{id}` | `DELETE /api/admin/users/{id}`
+- `PUT /api/admin/users/{id}/status` | `PUT /api/admin/users/{id}/verify-email` | `PUT /api/admin/users/{id}/2fa` | `PUT /api/admin/users/{id}/reset-password`
+- `POST /api/admin/users/{id}/message-email` | `POST /api/admin/users/bulk-action` (`ACTIVATE`, `SUSPEND`, `VERIFY_EMAIL`, `DISABLE_2FA`, `DELETE`)
 - `GET /api/admin/companies` | `PUT /api/admin/companies/{id}/review` (and `/approve`, `/reject`, `/suspend`)
 - `GET /api/admin/materials` | `PUT /api/admin/materials/{id}/moderate`
 - `GET /api/admin/requests`

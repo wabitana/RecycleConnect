@@ -32,8 +32,15 @@ public class AdminServlet extends BaseServlet {
             switch (path) {
                 case "/dashboard" -> JsonUtil.writeSuccess(resp, 200, "Admin dashboard statistics",
                         adminService.getDashboardStats());
-                case "/users" -> JsonUtil.writeSuccess(resp, 200, "Users list",
-                        adminService.listUsers(req.getParameter("search"), req.getParameter("role"), req.getParameter("status"), page, pageSize));
+                case "/users" -> {
+                    String evParam = req.getParameter("emailVerified");
+                    Boolean emailVerified = (evParam != null && !evParam.isBlank()) ? Boolean.parseBoolean(evParam) : null;
+                    JsonUtil.writeSuccess(resp, 200, "Users list",
+                            adminService.listUsers(req.getParameter("search"), req.getParameter("role"),
+                                    req.getParameter("status"), emailVerified, req.getParameter("sortBy"), page, pageSize));
+                }
+                case "/users/counts" -> JsonUtil.writeSuccess(resp, 200, "User directory counts",
+                        adminService.getUserDirectoryCounts());
                 case "/companies" -> JsonUtil.writeSuccess(resp, 200, "Companies list",
                         adminService.listCompanies(req.getParameter("search"), req.getParameter("status"), page, pageSize));
                 case "/materials" -> {
@@ -64,7 +71,14 @@ public class AdminServlet extends BaseServlet {
                         registry(req).getContactAndEmailRepository().listContactMessages());
                 case "/email-logs" -> JsonUtil.writeSuccess(resp, 200, "Email delivery logs",
                         registry(req).getContactAndEmailRepository().listEmailLogs(100));
-                default -> throw new NotFoundException("Admin endpoint not found");
+                default -> {
+                    if (path.matches("^/users/\\d+$")) {
+                        long userId = parseIdSegment(path.split("/")[2], "user ID");
+                        JsonUtil.writeSuccess(resp, 200, "User profile & activity summary", adminService.getUserFullDetails(userId));
+                        return;
+                    }
+                    throw new NotFoundException("Admin endpoint not found");
+                }
             }
         });
     }
@@ -76,6 +90,35 @@ public class AdminServlet extends BaseServlet {
             String path = req.getPathInfo() != null ? req.getPathInfo() : "";
             var adminService = registry(req).getAdminService();
 
+            if ("/users".equals(path)) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+                JsonUtil.writeSuccess(resp, 201, "User created",
+                        adminService.createUserByAdmin(body, admin, getClientIp(req)));
+                return;
+            }
+            if ("/users/bulk-action".equals(path)) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+                java.util.List<Long> ids = new java.util.ArrayList<>();
+                if (body.get("userIds") instanceof java.util.List<?> rawList) {
+                    for (Object o : rawList) {
+                        if (o instanceof Number n) ids.add(n.longValue());
+                    }
+                }
+                String action = body.get("action") != null ? body.get("action").toString() : "";
+                JsonUtil.writeSuccess(resp, 200, "Bulk action completed",
+                        adminService.bulkUserAction(ids, action, admin, getClientIp(req)));
+                return;
+            }
+            if (path.matches("^/users/\\d+/message-email$")) {
+                long userId = parseIdSegment(path.split("/")[2], "user ID");
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                adminService.adminSendDirectEmailToUser(userId, body.get("subject"), body.get("message"), admin, getClientIp(req));
+                JsonUtil.writeSuccess(resp, 200, "Direct email & notification sent to user", null);
+                return;
+            }
             if ("/categories".equals(path)) {
                 @SuppressWarnings("unchecked")
                 Map<String, String> body = JsonUtil.readBody(req, Map.class);
@@ -124,6 +167,44 @@ public class AdminServlet extends BaseServlet {
             String path = req.getPathInfo() != null ? req.getPathInfo() : "";
             var adminService = registry(req).getAdminService();
             String ip = getClientIp(req);
+
+            if (path.matches("^/users/\\d+$")) {
+                long userId = parseIdSegment(path.split("/")[2], "user ID");
+                @SuppressWarnings("unchecked")
+                Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+                JsonUtil.writeSuccess(resp, 200, "User updated", adminService.updateUserByAdmin(userId, body, admin, ip));
+                return;
+            }
+
+            if (path.matches("^/users/\\d+/verify-email$")) {
+                long userId = parseIdSegment(path.split("/")[2], "user ID");
+                @SuppressWarnings("unchecked")
+                Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+                boolean verified = !(body.get("verified") instanceof Boolean b) || b;
+                JsonUtil.writeSuccess(resp, 200, "Email verification updated",
+                        adminService.adminSetEmailVerified(userId, verified, admin, ip));
+                return;
+            }
+
+            if (path.matches("^/users/\\d+/2fa$")) {
+                long userId = parseIdSegment(path.split("/")[2], "user ID");
+                @SuppressWarnings("unchecked")
+                Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+                boolean enabled = body.get("enabled") instanceof Boolean b && b;
+                JsonUtil.writeSuccess(resp, 200, "User 2FA updated",
+                        adminService.adminSetTwoFactor(userId, enabled, admin, ip));
+                return;
+            }
+
+            if (path.matches("^/users/\\d+/reset-password$")) {
+                long userId = parseIdSegment(path.split("/")[2], "user ID");
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                String msg = adminService.adminResetUserPassword(
+                        userId, body.getOrDefault("mode", "SET_PASSWORD"), body.get("newPassword"), admin, ip);
+                JsonUtil.writeSuccess(resp, 200, msg, null);
+                return;
+            }
 
             if (path.matches("^/users/\\d+/status$")) {
                 long userId = parseIdSegment(path.split("/")[2], "user ID");
@@ -264,6 +345,12 @@ public class AdminServlet extends BaseServlet {
         handle(resp, () -> {
             User admin = requireRole(req, UserRole.ADMIN);
             String path = req.getPathInfo() != null ? req.getPathInfo() : "";
+            if (path.matches("^/users/\\d+$")) {
+                long userId = parseIdSegment(path.split("/")[2], "user ID");
+                registry(req).getAdminService().deleteUserByAdmin(userId, admin, getClientIp(req));
+                JsonUtil.writeSuccess(resp, 200, "User account permanently deleted", null);
+                return;
+            }
             if (path.matches("^/reviews/\\d+$")) {
                 long reviewId = parseIdSegment(path.split("/")[2], "review ID");
                 registry(req).getEcosystemService().adminDeleteReview(reviewId, admin, getClientIp(req));

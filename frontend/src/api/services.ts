@@ -237,8 +237,54 @@ export const adminApi = {
     const res = await apiClient.get<ApiResponse<PagedResponse<User>>>('/admin/users', { params });
     return res.data.data;
   },
+  async getUserDirectoryCounts(): Promise<Record<string, number>> {
+    const res = await apiClient.get<ApiResponse<Record<string, number>>>('/admin/users/counts');
+    return res.data.data;
+  },
+  async getUserDetails(id: number): Promise<{
+    user: User;
+    company?: Company | null;
+    activitySummary: Record<string, number>;
+  }> {
+    const res = await apiClient.get<ApiResponse<{
+      user: User;
+      company?: Company | null;
+      activitySummary: Record<string, number>;
+    }>>(`/admin/users/${id}`);
+    return res.data.data;
+  },
+  async createUser(payload: Record<string, unknown>): Promise<User> {
+    const res = await apiClient.post<ApiResponse<User>>('/admin/users', payload);
+    return res.data.data;
+  },
+  async updateUser(id: number, payload: Record<string, unknown>): Promise<User> {
+    const res = await apiClient.put<ApiResponse<User>>(`/admin/users/${id}`, payload);
+    return res.data.data;
+  },
+  async deleteUser(id: number): Promise<void> {
+    await apiClient.delete(`/admin/users/${id}`);
+  },
   async updateUserStatus(id: number, status: string): Promise<User> {
     const res = await apiClient.put<ApiResponse<User>>(`/admin/users/${id}/status`, { status });
+    return res.data.data;
+  },
+  async setUserEmailVerified(id: number, verified: boolean): Promise<User> {
+    const res = await apiClient.put<ApiResponse<User>>(`/admin/users/${id}/verify-email`, { verified });
+    return res.data.data;
+  },
+  async setUserTwoFactor(id: number, enabled: boolean): Promise<User> {
+    const res = await apiClient.put<ApiResponse<User>>(`/admin/users/${id}/2fa`, { enabled });
+    return res.data.data;
+  },
+  async resetUserPassword(id: number, mode: 'SET_PASSWORD' | 'SEND_RESET_EMAIL', newPassword?: string): Promise<string> {
+    const res = await apiClient.put<ApiResponse<unknown>>(`/admin/users/${id}/reset-password`, { mode, newPassword });
+    return res.data.message;
+  },
+  async messageUserByEmail(id: number, subject: string, message: string): Promise<void> {
+    await apiClient.post(`/admin/users/${id}/message-email`, { subject, message });
+  },
+  async bulkUserAction(userIds: number[], action: 'ACTIVATE' | 'SUSPEND' | 'VERIFY_EMAIL' | 'DISABLE_2FA' | 'DELETE') {
+    const res = await apiClient.post<ApiResponse<{ processedCount: number; skippedCount: number; notes: string[] }>>('/admin/users/bulk-action', { userIds, action });
     return res.data.data;
   },
   async getCompanies(params: Record<string, unknown>): Promise<PagedResponse<Company>> {

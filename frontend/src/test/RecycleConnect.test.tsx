@@ -95,6 +95,16 @@ vi.mock('../api/services', () => ({
     replyContactMessage: vi.fn(),
     getEmailLogs: vi.fn(),
     sendTestEmail: vi.fn(),
+    getUserDirectoryCounts: vi.fn(),
+    getUserDetails: vi.fn(),
+    createUser: vi.fn(),
+    updateUser: vi.fn(),
+    deleteUser: vi.fn(),
+    setUserEmailVerified: vi.fn(),
+    setUserTwoFactor: vi.fn(),
+    resetUserPassword: vi.fn(),
+    messageUserByEmail: vi.fn(),
+    bulkUserAction: vi.fn(),
   },
   ecosystemApi: {
     getBenchmarks: vi.fn(),
@@ -481,5 +491,57 @@ describe('RecycleConnect Frontend Suite', () => {
     await waitFor(() => {
       expect(services.publicApi.submitContact).toHaveBeenCalled();
     });
+  });
+
+  it('renders full User Management CRUD console with directory counts, filters, and create user', async () => {
+    vi.mocked(services.authApi.me).mockResolvedValue({
+      id: 1,
+      fullName: 'Platform Admin',
+      email: 'admin@recycleconnect.et',
+      role: 'ADMIN',
+      accountStatus: 'ACTIVE',
+      emailVerified: true,
+    });
+    vi.mocked(services.adminApi.getUsers).mockResolvedValue({
+      items: [
+        {
+          id: 12,
+          fullName: 'Wabi Tena',
+          email: 'wabi@example.et',
+          role: 'INDIVIDUAL_COLLECTOR',
+          city: 'Addis Ababa',
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+          twoFactorEnabled: false,
+        },
+      ],
+      page: 1,
+      pageSize: 15,
+      totalItems: 1,
+      totalPages: 1,
+    });
+    vi.mocked(services.adminApi.getUserDirectoryCounts).mockResolvedValue({
+      totalUsers: 1,
+      activeUsers: 1,
+      suspendedUsers: 0,
+      verifiedEmails: 1,
+      twoFactorUsers: 0,
+    });
+    vi.mocked(services.adminApi.createUser).mockResolvedValue({
+      id: 15,
+      fullName: 'New User',
+      email: 'new@example.et',
+      role: 'MATERIAL_OWNER',
+      city: 'Adama',
+      accountStatus: 'ACTIVE',
+      emailVerified: true,
+    });
+
+    const user = userEvent.setup();
+    renderApp(['/dashboard/admin/users']);
+
+    expect(await screen.findByText('Wabi Tena')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Create User/i }));
+    expect(await screen.findByText('Create New User Account')).toBeInTheDocument();
   });
 });

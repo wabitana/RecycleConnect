@@ -20,6 +20,14 @@ public class CompanyRepository extends BaseRepository {
         super(dataSource);
     }
 
+    public Company create(Company company) {
+        try (Connection conn = getConnection()) {
+            return create(conn, company);
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to create company", ex);
+        }
+    }
+
     public Company create(Connection conn, Company company) throws SQLException {
         String sql = """
                 INSERT INTO companies (

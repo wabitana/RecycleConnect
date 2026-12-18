@@ -482,6 +482,81 @@ class RecycleConnectIntegrationTest {
         assertFalse(registry.getContactAndEmailRepository().listEmailLogs(20).isEmpty());
     }
 
+    @Test
+    void adminFullUserCrudBulkAndSecurityControls() {
+        User admin = createAdmin();
+
+        // 1. Admin creates a Material Owner user (auto-generated password + verified email)
+        UserDto createdOwner = registry.getAdminService().createUserByAdmin(
+                java.util.Map.of(
+                        "fullName", "Sara Tesfaye",
+                        "email", "sara@example.et",
+                        "role", "MATERIAL_OWNER",
+                        "city", "Hawassa",
+                        "phone", "+251911445566",
+                        "emailVerified", true,
+                        "sendWelcomeEmail", true
+                ),
+                admin,
+                "127.0.0.1"
+        );
+        assertEquals("Sara Tesfaye", createdOwner.getFullName());
+        assertTrue(createdOwner.isEmailVerified());
+
+        // Duplicate email must fail with 409
+        assertThrows(ConflictException.class, () -> registry.getAdminService().createUserByAdmin(
+                java.util.Map.of("fullName", "Dup", "email", "sara@example.et", "role", "MATERIAL_OWNER", "city", "Hawassa"),
+                admin, "127.0.0.1"));
+
+        // 2. Inspect full user details & activity summary
+        var details = registry.getAdminService().getUserFullDetails(createdOwner.getId());
+        assertNotNull(details.get("activitySummary"));
+
+        // 3. Edit user role & location + verify safety check against self-demotion
+        UserDto updated = registry.getAdminService().updateUserByAdmin(
+                createdOwner.getId(),
+                java.util.Map.of(
+                        "fullName", "Sara Updated",
+                        "email", "sara@example.et",
+                        "role", "INDIVIDUAL_COLLECTOR",
+                        "accountStatus", "ACTIVE",
+                        "city", "Adama",
+                        "emailVerified", false,
+                        "twoFactorEnabled", false
+                ),
+                admin,
+                "127.0.0.1"
+        );
+        assertEquals(UserRole.INDIVIDUAL_COLLECTOR, updated.getRole());
+        assertEquals("Adama", updated.getCity());
+        assertFalse(updated.isEmailVerified());
+
+        assertThrows(com.recycleconnect.exceptions.BadRequestException.class, () ->
+                registry.getAdminService().deleteUserByAdmin(admin.getId(), admin, "127.0.0.1"));
+
+        // 4. Verify email, toggle 2FA, reset password, and send direct email
+        UserDto verified = registry.getAdminService().adminSetEmailVerified(createdOwner.getId(), true, admin, "127.0.0.1");
+        assertTrue(verified.isEmailVerified());
+        UserDto with2fa = registry.getAdminService().adminSetTwoFactor(createdOwner.getId(), true, admin, "127.0.0.1");
+        assertTrue(with2fa.isTwoFactorEnabled());
+
+        registry.getAdminService().adminResetUserPassword(createdOwner.getId(), "SET_PASSWORD", "ResetPass99", admin, "127.0.0.1");
+        User reloaded = registry.getUserRepository().findById(createdOwner.getId()).orElseThrow();
+        assertTrue(PasswordUtil.verify("ResetPass99", reloaded.getPasswordHash()));
+
+        registry.getAdminService().adminSendDirectEmailToUser(
+                createdOwner.getId(), "Verification Reminder", "Please check your pickup hub.", admin, "127.0.0.1");
+
+        // 5. Bulk disable 2FA & delete cleanly
+        var bulkRes = registry.getAdminService().bulkUserAction(
+                List.of(createdOwner.getId(), admin.getId()), "SUSPEND", admin, "127.0.0.1");
+        assertEquals(1, bulkRes.get("processedCount"));
+        assertEquals(1, bulkRes.get("skippedCount"));
+
+        registry.getAdminService().deleteUserByAdmin(createdOwner.getId(), admin, "127.0.0.1");
+        assertTrue(registry.getUserRepository().findById(createdOwner.getId()).isEmpty());
+    }
+
     private UserDto registerUser(String name, String email, String role, String city) {
         RegisterRequest req = new RegisterRequest();
         req.setFullName(name);

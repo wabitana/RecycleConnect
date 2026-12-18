@@ -169,10 +169,20 @@ public class UserRepository extends BaseRepository {
     }
 
     public List<User> searchUsers(String search, String role, String status, int page, int pageSize) {
+        return searchUsers(search, role, status, null, "newest", page, pageSize);
+    }
+
+    public List<User> searchUsers(String search, String role, String status, Boolean emailVerified, String sortBy, int page, int pageSize) {
         StringBuilder sql = new StringBuilder(BASE_SELECT).append(" WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
-        appendFilters(sql, params, search, role, status);
-        sql.append(" ORDER BY u.created_at DESC LIMIT ? OFFSET ?");
+        appendFilters(sql, params, search, role, status, emailVerified);
+        String orderClause = switch (sortBy != null ? sortBy : "newest") {
+            case "oldest" -> " ORDER BY u.created_at ASC ";
+            case "name_asc" -> " ORDER BY LOWER(u.full_name) ASC ";
+            case "last_login" -> " ORDER BY u.last_login_at DESC NULLS LAST, u.created_at DESC ";
+            default -> " ORDER BY u.created_at DESC ";
+        };
+        sql.append(orderClause).append(" LIMIT ? OFFSET ?");
         params.add(pageSize);
         params.add((page - 1) * pageSize);
 
@@ -194,9 +204,13 @@ public class UserRepository extends BaseRepository {
     }
 
     public long countUsers(String search, String role, String status) {
+        return countUsers(search, role, status, null);
+    }
+
+    public long countUsers(String search, String role, String status, Boolean emailVerified) {
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM users u JOIN roles r ON u.role_id = r.id WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
-        appendFilters(sql, params, search, role, status);
+        appendFilters(sql, params, search, role, status, emailVerified);
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             for (int i = 0; i < params.size(); i++) {
@@ -207,6 +221,191 @@ public class UserRepository extends BaseRepository {
             }
         } catch (SQLException ex) {
             throw new IllegalStateException("Failed to count users", ex);
+        }
+    }
+
+    public long countActiveAdmins() {
+        String sql = "SELECT COUNT(*) FROM users u JOIN roles r ON u.role_id = r.id WHERE r.name = 'ADMIN' AND u.account_status = 'ACTIVE'";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to count active admins", ex);
+        }
+    }
+
+    public java.util.Map<String, Long> getDirectoryCounts() {
+        String sql = """
+                SELECT COUNT(*) AS total_users,
+                       SUM(CASE WHEN account_status = 'ACTIVE' THEN 1 ELSE 0 END) AS active_users,
+                       SUM(CASE WHEN account_status = 'SUSPENDED' THEN 1 ELSE 0 END) AS suspended_users,
+                       SUM(CASE WHEN email_verified = TRUE THEN 1 ELSE 0 END) AS verified_emails,
+                       SUM(CASE WHEN two_factor_enabled = TRUE THEN 1 ELSE 0 END) AS two_factor_users
+                FROM users
+                """;
+        java.util.Map<String, Long> counts = new java.util.LinkedHashMap<>();
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                counts.put("totalUsers", rs.getLong("total_users"));
+                counts.put("activeUsers", rs.getLong("active_users"));
+                counts.put("suspendedUsers", rs.getLong("suspended_users"));
+                counts.put("verifiedEmails", rs.getLong("verified_emails"));
+                counts.put("twoFactorUsers", rs.getLong("two_factor_users"));
+            }
+            return counts;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to load directory counts", ex);
+        }
+    }
+
+    public void setEmailVerified(long userId, boolean verified) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE users SET email_verified = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")) {
+            ps.setBoolean(1, verified);
+            ps.setLong(2, userId);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to update email verification", ex);
+        }
+    }
+
+    public void adminUpdateUser(long userId, UserRole role, String fullName, String email, String phone,
+                                String city, String region, String country, String address, String bio,
+                                AccountStatus status, boolean emailVerified, boolean twoFactorEnabled,
+                                boolean emailNotificationsEnabled) {
+        String sql = """
+                UPDATE users
+                SET role_id = ?, full_name = ?, email = ?, phone = ?, city = ?, region = ?, country = ?,
+                    address = ?, bio = ?, account_status = ?, email_verified = ?, two_factor_enabled = ?,
+                    email_notifications_enabled = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """;
+        try (Connection conn = getConnection()) {
+            Long roleId = findRoleIdByName(conn, role);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, roleId);
+                ps.setString(2, fullName);
+                ps.setString(3, email.toLowerCase());
+                ps.setString(4, phone);
+                ps.setString(5, city);
+                ps.setString(6, region);
+                ps.setString(7, country != null && !country.isBlank() ? country : "Ethiopia");
+                ps.setString(8, address);
+                ps.setString(9, bio);
+                ps.setString(10, status.name());
+                ps.setBoolean(11, emailVerified);
+                ps.setBoolean(12, twoFactorEnabled);
+                ps.setBoolean(13, emailNotificationsEnabled);
+                ps.setLong(14, userId);
+                ps.executeUpdate();
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to update user", ex);
+        }
+    }
+
+    public long countUserTransactions(long userId) {
+        String sql = "SELECT COUNT(*) FROM transactions WHERE owner_id = ? OR collector_id = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.setLong(2, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to count user transactions", ex);
+        }
+    }
+
+    public void deleteUserSafely(long userId) {
+        try (Connection conn = getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                // Nullify or reassign non-cascading optional audit/verifier FKs
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE companies SET verified_by = NULL WHERE verified_by = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE reports SET resolved_by = NULL WHERE resolved_by = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE audit_logs SET actor_id = NULL WHERE actor_id = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE system_settings SET updated_by = NULL WHERE updated_by = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE pickup_schedules SET collector_id = NULL WHERE collector_id = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE support_tickets SET resolved_by = NULL WHERE resolved_by = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM announcements WHERE created_by = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM company_documents WHERE uploaded_by = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM users WHERE id = ?")) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                }
+                conn.commit();
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to delete user cleanly: " + ex.getMessage(), ex);
+        }
+    }
+
+    public java.util.Map<String, Object> loadUserActivitySummary(long userId) {
+        java.util.Map<String, Object> summary = new java.util.LinkedHashMap<>();
+        try (Connection conn = getConnection()) {
+            summary.put("materialsCount", queryScalarLong(conn, "SELECT COUNT(*) FROM materials WHERE owner_id = ?", userId));
+            summary.put("requestsCount", queryScalarLong(conn, "SELECT COUNT(*) FROM material_requests WHERE requester_id = ?", userId));
+            summary.put("transactionsCount", queryScalarLong(conn, "SELECT COUNT(*) FROM transactions WHERE owner_id = ? OR collector_id = ?", userId, userId));
+            summary.put("ecoPoints", queryScalarLong(conn, "SELECT COALESCE(SUM(points), 0) FROM eco_reward_ledger WHERE user_id = ?", userId));
+            summary.put("reviewCount", queryScalarLong(conn, "SELECT COUNT(*) FROM reviews WHERE reviewee_id = ?", userId));
+            summary.put("unreadNotifications", queryScalarLong(conn, "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = FALSE", userId));
+            return summary;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to load user activity summary", ex);
+        }
+    }
+
+    private long queryScalarLong(Connection conn, String sql, long p1) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, p1);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        }
+    }
+
+    private long queryScalarLong(Connection conn, String sql, long p1, long p2) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, p1);
+            ps.setLong(2, p2);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
         }
     }
 
@@ -415,10 +614,11 @@ public class UserRepository extends BaseRepository {
         }
     }
 
-    private void appendFilters(StringBuilder sql, List<Object> params, String search, String role, String status) {
+    private void appendFilters(StringBuilder sql, List<Object> params, String search, String role, String status, Boolean emailVerified) {
         if (search != null && !search.isBlank()) {
-            sql.append(" AND (LOWER(u.full_name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?) OR LOWER(COALESCE(u.city, '')) LIKE LOWER(?)) ");
+            sql.append(" AND (LOWER(u.full_name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?) OR LOWER(COALESCE(u.city, '')) LIKE LOWER(?) OR LOWER(COALESCE(u.phone, '')) LIKE LOWER(?)) ");
             String like = "%" + search.trim() + "%";
+            params.add(like);
             params.add(like);
             params.add(like);
             params.add(like);
@@ -430,6 +630,10 @@ public class UserRepository extends BaseRepository {
         if (status != null && !status.isBlank()) {
             sql.append(" AND u.account_status = ? ");
             params.add(status.trim().toUpperCase());
+        }
+        if (emailVerified != null) {
+            sql.append(" AND u.email_verified = ? ");
+            params.add(emailVerified);
         }
     }
 
