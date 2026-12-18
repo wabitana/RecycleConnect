@@ -150,7 +150,10 @@ export const Modal: React.FC<{
 
   const modalContent = (
     <div
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 backdrop-blur-sm ${
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 backdrop-blur-md ${
         isFull ? 'p-0' : 'p-4'
       }`}
     >
