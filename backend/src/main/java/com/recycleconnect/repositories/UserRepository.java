@@ -20,7 +20,8 @@ public class UserRepository extends BaseRepository {
     private static final String BASE_SELECT = """
             SELECT u.id, u.role_id, r.name AS role_name, u.full_name, u.email, u.password_hash,
                    u.phone, u.city, u.region, u.country, u.address, u.bio, u.avatar_url,
-                   u.account_status, u.email_verified, u.last_login_at, u.created_at, u.updated_at
+                   u.account_status, u.email_verified, u.two_factor_enabled, u.email_notifications_enabled,
+                   u.last_login_at, u.created_at, u.updated_at
             FROM users u
             JOIN roles r ON u.role_id = r.id
             """;
@@ -70,8 +71,8 @@ public class UserRepository extends BaseRepository {
     public User create(Connection conn, User user) throws SQLException {
         Long roleId = findRoleIdByName(conn, user.getRole());
         String sql = """
-                INSERT INTO users (role_id, full_name, email, password_hash, phone, city, region, country, address, bio, account_status, email_verified)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO users (role_id, full_name, email, password_hash, phone, city, region, country, address, bio, account_status, email_verified, two_factor_enabled, email_notifications_enabled)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, roleId);
@@ -86,6 +87,8 @@ public class UserRepository extends BaseRepository {
             ps.setString(10, user.getBio());
             ps.setString(11, (user.getAccountStatus() != null ? user.getAccountStatus() : AccountStatus.ACTIVE).name());
             ps.setBoolean(12, user.isEmailVerified());
+            ps.setBoolean(13, user.isTwoFactorEnabled());
+            ps.setBoolean(14, user.isEmailNotificationsEnabled());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -260,6 +263,158 @@ public class UserRepository extends BaseRepository {
         }
     }
 
+    public void markEmailVerified(long userId) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE users SET email_verified = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = ?")) {
+            ps.setLong(1, userId);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to verify user email", ex);
+        }
+    }
+
+    public void setTwoFactorEnabled(long userId, boolean enabled) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE users SET two_factor_enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")) {
+            ps.setBoolean(1, enabled);
+            ps.setLong(2, userId);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to update 2FA setting", ex);
+        }
+    }
+
+    public void setEmailNotificationsEnabled(long userId, boolean enabled) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE users SET email_notifications_enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")) {
+            ps.setBoolean(1, enabled);
+            ps.setLong(2, userId);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to update email notification preference", ex);
+        }
+    }
+
+    public void createEmailVerificationToken(long userId, String tokenHash, String codeHash, Instant expiresAt) {
+        String sql = "INSERT INTO email_verification_tokens (user_id, token_hash, code_hash, expires_at) VALUES (?, ?, ?, ?)";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.setString(2, tokenHash);
+            ps.setString(3, codeHash);
+            ps.setTimestamp(4, Timestamp.from(expiresAt));
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to store email verification token", ex);
+        }
+    }
+
+    public Optional<Long> findValidUserIdByEmailVerificationTokenHash(String tokenHash) {
+        String sql = """
+                SELECT user_id FROM email_verification_tokens
+                WHERE token_hash = ? AND verified_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+                ORDER BY created_at DESC LIMIT 1
+                """;
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, tokenHash);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(rs.getLong("user_id")) : Optional.empty();
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to lookup verification token", ex);
+        }
+    }
+
+    public boolean hasValidVerificationCodeHash(long userId, String codeHash) {
+        String sql = """
+                SELECT 1 FROM email_verification_tokens
+                WHERE user_id = ? AND code_hash = ? AND verified_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+                ORDER BY created_at DESC LIMIT 1
+                """;
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.setString(2, codeHash);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to verify email OTP code", ex);
+        }
+    }
+
+    public void markAllVerificationTokensUsed(long userId) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE email_verification_tokens SET verified_at = CURRENT_TIMESTAMP WHERE user_id = ? AND verified_at IS NULL")) {
+            ps.setLong(1, userId);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to mark verification tokens used", ex);
+        }
+    }
+
+    public record TwoFactorChallengeRecord(long id, long userId, String otpHash, int attempts) {}
+
+    public void createTwoFactorChallenge(long userId, String challengeTokenHash, String otpHash, Instant expiresAt) {
+        String sql = "INSERT INTO two_factor_challenges (user_id, challenge_token_hash, otp_hash, expires_at) VALUES (?, ?, ?, ?)";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.setString(2, challengeTokenHash);
+            ps.setString(3, otpHash);
+            ps.setTimestamp(4, Timestamp.from(expiresAt));
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to create 2FA challenge", ex);
+        }
+    }
+
+    public Optional<TwoFactorChallengeRecord> findActiveTwoFactorChallenge(String challengeTokenHash) {
+        String sql = """
+                SELECT id, user_id, otp_hash, attempts FROM two_factor_challenges
+                WHERE challenge_token_hash = ? AND verified_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+                ORDER BY created_at DESC LIMIT 1
+                """;
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, challengeTokenHash);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(new TwoFactorChallengeRecord(
+                            rs.getLong("id"), rs.getLong("user_id"), rs.getString("otp_hash"), rs.getInt("attempts")));
+                }
+                return Optional.empty();
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to lookup 2FA challenge", ex);
+        }
+    }
+
+    public void incrementTwoFactorAttempts(long challengeId) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE two_factor_challenges SET attempts = attempts + 1 WHERE id = ?")) {
+            ps.setLong(1, challengeId);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to increment 2FA attempts", ex);
+        }
+    }
+
+    public void markTwoFactorChallengeVerified(long challengeId) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE two_factor_challenges SET verified_at = CURRENT_TIMESTAMP WHERE id = ?")) {
+            ps.setLong(1, challengeId);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to complete 2FA challenge", ex);
+        }
+    }
+
     private void appendFilters(StringBuilder sql, List<Object> params, String search, String role, String status) {
         if (search != null && !search.isBlank()) {
             sql.append(" AND (LOWER(u.full_name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?) OR LOWER(COALESCE(u.city, '')) LIKE LOWER(?)) ");
@@ -295,6 +450,8 @@ public class UserRepository extends BaseRepository {
         u.setAvatarUrl(rs.getString("avatar_url"));
         u.setAccountStatus(AccountStatus.valueOf(rs.getString("account_status")));
         u.setEmailVerified(rs.getBoolean("email_verified"));
+        u.setTwoFactorEnabled(rs.getBoolean("two_factor_enabled"));
+        u.setEmailNotificationsEnabled(rs.getBoolean("email_notifications_enabled"));
         u.setLastLoginAt(getInstant(rs, "last_login_at"));
         u.setCreatedAt(getInstant(rs, "created_at"));
         u.setUpdatedAt(getInstant(rs, "updated_at"));

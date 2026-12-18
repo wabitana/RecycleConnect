@@ -45,6 +45,7 @@ public class AdminService {
     private final ReportRepository reportRepository;
     private final AuditLogRepository auditLogRepository;
     private final NotificationService notificationService;
+    private EmailService emailService;
 
     public AdminService(AdminAnalyticsRepository analyticsRepository, UserRepository userRepository,
                         CompanyRepository companyRepository, MaterialRepository materialRepository,
@@ -60,6 +61,10 @@ public class AdminService {
         this.reportRepository = reportRepository;
         this.auditLogRepository = auditLogRepository;
         this.notificationService = notificationService;
+    }
+
+    public void setEmailService(EmailService emailService) {
+        this.emailService = emailService;
     }
 
     public AdminDashboardDto getDashboardStats() {
@@ -199,10 +204,16 @@ public class AdminService {
     }
 
     public Report resolveReport(long reportId, ReportStatus status, String notes, User admin, String ipAddress) {
-        reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException("Report not found"));
+        Report existing = reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException("Report not found"));
         reportRepository.updateResolution(reportId, status, InputValidator.clean(notes), admin.getId());
         auditLogRepository.log(admin.getId(), admin.getEmail(), "REPORT_UPDATED", "REPORT", reportId,
                 "Updated report #" + reportId + " status to " + status.name(), ipAddress);
+        notificationService.notify(existing.getReporterId(), "REPORT_" + status.name(),
+                "Report #" + reportId + " " + status.name(),
+                notes != null && !notes.isBlank()
+                        ? "Administrator review outcome: " + notes
+                        : "Your submitted report status was updated to " + status.name() + ".",
+                "REPORT", reportId);
         return reportRepository.findById(reportId).orElseThrow();
     }
 

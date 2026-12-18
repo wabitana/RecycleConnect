@@ -37,3 +37,11 @@ The schema (`database/schema.sql`, `database/migrations/`, and `backend/src/main
 26. **`impact_certificates`** & **`eco_reward_ledger`**: Verified ESG environmental savings certificates and gamified Eco-Points awards issued atomically upon `COMPLETED` collections.
 27. **`api_webhooks`**: Outbound ERP integration endpoints for verified recycling companies and admins.
 28. **`support_tickets`**: User support and dispute/operations helpdesk tickets with admin responses.
+
+### Email Verification, 2FA & Contact Messaging (V4 Migration)
+
+29. **`users` columns**: Added `two_factor_enabled` and `email_notifications_enabled`.
+30. **`email_verification_tokens`**: SHA-256 hashed verification tokens and 6-digit OTP codes (`expires_at`, `verified_at`).
+31. **`two_factor_challenges`**: Email 2FA login challenge sessions (`challenge_token_hash`, `otp_hash`, `attempts`, `expires_at`).
+32. **`contact_messages`**: Public Contact Us submissions and administrator email replies (`NEW`, `REPLIED`, `CLOSED`).
+33. **`email_logs`**: Delivery audit trail (`SENT`, `SKIPPED_DISABLED`, `FAILED`) across all transactional and notification emails.

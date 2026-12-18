@@ -12,17 +12,44 @@ import java.util.Map;
 
 public class NotificationService {
     private final NotificationRepository notificationRepository;
+    private EmailService emailService;
 
     public NotificationService(NotificationRepository notificationRepository) {
         this.notificationRepository = notificationRepository;
     }
 
+    public NotificationService(NotificationRepository notificationRepository, EmailService emailService) {
+        this.notificationRepository = notificationRepository;
+        this.emailService = emailService;
+    }
+
+    public void setEmailService(EmailService emailService) {
+        this.emailService = emailService;
+    }
+
     public void notify(long userId, String type, String title, String message, String refType, Long refId) {
         notificationRepository.create(userId, type, title, message, refType, refId);
+        dispatchEmail(userId, type, title, message, refType, refId);
     }
 
     public void notifyInTransaction(Connection conn, long userId, String type, String title, String message, String refType, Long refId) throws SQLException {
         notificationRepository.create(conn, userId, type, title, message, refType, refId);
+        dispatchEmail(userId, type, title, message, refType, refId);
+    }
+
+    private void dispatchEmail(long userId, String type, String title, String message, String refType, Long refId) {
+        if (emailService == null) {
+            return;
+        }
+        String ctaPath = "/dashboard/notifications";
+        if ("MATERIAL".equalsIgnoreCase(refType) && refId != null) {
+            ctaPath = "/materials/" + refId;
+        } else if ("CONVERSATION".equalsIgnoreCase(refType) && refId != null) {
+            ctaPath = "/dashboard/messages?conversationId=" + refId;
+        } else if ("WANTED_REQUEST".equalsIgnoreCase(refType)) {
+            ctaPath = "/market-hub";
+        }
+        emailService.sendNotificationEmail(userId, type, title, message, ctaPath);
     }
 
     public Map<String, Object> getUserNotifications(long userId, int limit) {

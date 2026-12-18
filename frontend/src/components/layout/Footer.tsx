@@ -31,6 +31,7 @@ export const Footer: React.FC = () => (
           <h4 className="text-sm font-semibold uppercase tracking-wider text-white">Platform</h4>
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link to="/about" className="hover:text-emerald-400">About & Mission</Link></li>
+            <li><Link to="/contact" className="hover:text-emerald-400">Contact Support</Link></li>
             <li><Link to="/privacy" className="hover:text-emerald-400">Privacy Policy</Link></li>
             <li><Link to="/terms" className="hover:text-emerald-400">Terms of Service</Link></li>
           </ul>

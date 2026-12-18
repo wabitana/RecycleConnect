@@ -60,6 +60,10 @@ public class AdminServlet extends BaseServlet {
                 case "/impact-certificates" -> JsonUtil.writeSuccess(resp, 200, "All ESG certificates", registry(req).getEcosystemService().adminListCertificates());
                 case "/webhooks" -> JsonUtil.writeSuccess(resp, 200, "All webhooks", registry(req).getEcosystemService().adminListWebhooks());
                 case "/schedules" -> JsonUtil.writeSuccess(resp, 200, "All pickup schedules", registry(req).getEcosystemService().adminListSchedules());
+                case "/contact-messages" -> JsonUtil.writeSuccess(resp, 200, "Contact inquiries",
+                        registry(req).getContactAndEmailRepository().listContactMessages());
+                case "/email-logs" -> JsonUtil.writeSuccess(resp, 200, "Email delivery logs",
+                        registry(req).getContactAndEmailRepository().listEmailLogs(100));
                 default -> throw new NotFoundException("Admin endpoint not found");
             }
         });
@@ -91,6 +95,22 @@ public class AdminServlet extends BaseServlet {
                 Map<String, Object> body = JsonUtil.readBody(req, Map.class);
                 JsonUtil.writeSuccess(resp, 200, "Price benchmark updated",
                         registry(req).getEcosystemService().upsertBenchmark(admin, body, getClientIp(req)));
+                return;
+            }
+            if ("/test-email".equals(path)) {
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                String toEmail = body != null && body.get("toEmail") != null && !body.get("toEmail").isBlank()
+                        ? body.get("toEmail").trim() : registry(req).getAppConfig().getSupportInboxEmail();
+                String subject = body != null && body.get("subject") != null && !body.get("subject").isBlank()
+                        ? body.get("subject").trim() : "RecycleConnect Live SMTP Test";
+                String message = body != null && body.get("message") != null && !body.get("message").isBlank()
+                        ? body.get("message").trim() : "SMTP email delivery from RecycleConnect Ethiopia is operational.";
+                String deliveryStatus = registry(req).getEmailService().sendDirectTestEmail(toEmail, subject, message);
+                registry(req).getAuditLogRepository().log(admin.getId(), admin.getEmail(), "TEST_EMAIL_SENT",
+                        "EMAIL", null, "Sent test email to " + toEmail + " (" + deliveryStatus + ")", getClientIp(req));
+                JsonUtil.writeSuccess(resp, 200, "Email dispatch result: " + deliveryStatus,
+                        Map.of("status", deliveryStatus, "recipient", toEmail));
                 return;
             }
             throw new NotFoundException("Admin endpoint not found");
@@ -207,6 +227,31 @@ public class AdminServlet extends BaseServlet {
                 Map<String, String> body = JsonUtil.readBody(req, Map.class);
                 JsonUtil.writeSuccess(resp, 200, "Support ticket updated",
                         registry(req).getEcosystemService().adminReplyTicket(ticketId, admin, body.getOrDefault("status", "RESOLVED"), body.get("adminReply"), ip));
+                return;
+            }
+
+            if (path.matches("^/contact-messages/\\d+/reply$")) {
+                long msgId = parseIdSegment(path.split("/")[2], "contact message ID");
+                @SuppressWarnings("unchecked")
+                Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                var existing = registry(req).getContactAndEmailRepository().findContactMessageById(msgId);
+                if (existing == null) {
+                    throw new NotFoundException("Contact message not found");
+                }
+                String replyText = body.get("adminReply");
+                String nextStatus = body.getOrDefault("status", "REPLIED").toUpperCase();
+                var updated = registry(req).getContactAndEmailRepository().replyContactMessage(msgId, nextStatus, replyText, admin.getId());
+                if (replyText != null && !replyText.isBlank()) {
+                    registry(req).getEmailService().sendContactReplyEmail(
+                            String.valueOf(existing.get("sender_email")),
+                            String.valueOf(existing.get("sender_name")),
+                            String.valueOf(existing.get("subject")),
+                            replyText
+                    );
+                }
+                registry(req).getAuditLogRepository().log(admin.getId(), admin.getEmail(), "CONTACT_REPLIED",
+                        "CONTACT_MESSAGE", msgId, "Replied to contact inquiry #" + msgId, ip);
+                JsonUtil.writeSuccess(resp, 200, "Reply saved and emailed to sender", updated);
                 return;
             }
 

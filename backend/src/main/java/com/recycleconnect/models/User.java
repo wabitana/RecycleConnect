@@ -21,6 +21,8 @@ public class User {
     private String avatarUrl;
     private AccountStatus accountStatus;
     private boolean emailVerified;
+    private boolean twoFactorEnabled;
+    private boolean emailNotificationsEnabled = true;
     private Instant lastLoginAt;
     private Instant createdAt;
     private Instant updatedAt;
@@ -69,6 +71,12 @@ public class User {
 
     public boolean isEmailVerified() { return emailVerified; }
     public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
+
+    public boolean isTwoFactorEnabled() { return twoFactorEnabled; }
+    public void setTwoFactorEnabled(boolean twoFactorEnabled) { this.twoFactorEnabled = twoFactorEnabled; }
+
+    public boolean isEmailNotificationsEnabled() { return emailNotificationsEnabled; }
+    public void setEmailNotificationsEnabled(boolean emailNotificationsEnabled) { this.emailNotificationsEnabled = emailNotificationsEnabled; }
 
     public Instant getLastLoginAt() { return lastLoginAt; }
     public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }

@@ -128,6 +128,15 @@ public class MaterialRequestService {
                         "REQUEST",
                         created.getId()
                 );
+                notificationService.notifyInTransaction(
+                        conn,
+                        requesterId,
+                        "REQUEST_SUBMITTED",
+                        "Request submitted: " + material.getTitle(),
+                        "Your " + reqType.name().toLowerCase() + " request for " + dto.getRequestedQuantity() + " " + material.getUnit() + " has been sent to the material owner.",
+                        "REQUEST",
+                        created.getId()
+                );
 
                 conn.commit();
                 return requestRepository.findById(created.getId()).orElse(created);
@@ -346,7 +355,16 @@ public class MaterialRequestService {
                         req.getRequesterId(),
                         "COLLECTION_COMPLETED",
                         "Collection completed: " + req.getMaterialTitle(),
-                        "Your collection of " + req.getRequestedQuantity() + " " + req.getMaterialUnit() + " is marked completed.",
+                        "Your collection of " + req.getRequestedQuantity() + " " + req.getMaterialUnit() + " is marked completed and your ESG Impact Certificate + Eco-Points have been issued.",
+                        "REQUEST",
+                        req.getId()
+                );
+                notificationService.notifyInTransaction(
+                        conn,
+                        req.getOwnerId(),
+                        "COLLECTION_COMPLETED",
+                        "Collection confirmed & ESG certificate issued: " + req.getMaterialTitle(),
+                        "Completed recovery of " + req.getRequestedQuantity() + " " + req.getMaterialUnit() + ". Your ESG Impact Certificate and Eco-Points are ready.",
                         "REQUEST",
                         req.getId()
                 );

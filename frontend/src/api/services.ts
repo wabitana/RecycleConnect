@@ -29,6 +29,26 @@ export const authApi = {
     setCsrfToken(res.data.data?.csrfToken);
     return res.data.data;
   },
+  async verifyTwoFactor(challengeToken: string, code: string): Promise<User> {
+    const res = await apiClient.post<ApiResponse<User>>('/auth/verify-2fa', { challengeToken, code });
+    setCsrfToken(res.data.data?.csrfToken);
+    return res.data.data;
+  },
+  async verifyEmail(payload: { token?: string; email?: string; code?: string }): Promise<User> {
+    const res = await apiClient.post<ApiResponse<User>>('/auth/verify-email', payload);
+    return res.data.data;
+  },
+  async resendVerification(email?: string): Promise<void> {
+    await apiClient.post('/auth/resend-verification', email ? { email } : {});
+  },
+  async toggleTwoFactor(enabled: boolean): Promise<User> {
+    const res = await apiClient.put<ApiResponse<User>>('/auth/2fa', { enabled });
+    return res.data.data;
+  },
+  async updateEmailPreferences(emailNotificationsEnabled: boolean): Promise<User> {
+    const res = await apiClient.put<ApiResponse<User>>('/auth/email-preferences', { emailNotificationsEnabled });
+    return res.data.data;
+  },
   async register(payload: Record<string, unknown>): Promise<User> {
     const res = await apiClient.post<ApiResponse<User>>('/auth/register', payload);
     setCsrfToken(res.data.data?.csrfToken);
@@ -68,6 +88,17 @@ export const publicApi = {
   },
   async getAnnouncements() {
     const res = await apiClient.get<ApiResponse<Array<{ id: number; title: string; content: string; createdAt: string }>>>('/public/announcements');
+    return res.data.data;
+  },
+  async submitContact(payload: {
+    name: string;
+    email: string;
+    phone?: string;
+    category: string;
+    subject: string;
+    message: string;
+  }) {
+    const res = await apiClient.post<ApiResponse<Record<string, unknown>>>('/public/contact', payload);
     return res.data.data;
   },
 };
@@ -302,6 +333,22 @@ export const adminApi = {
   },
   async getSchedules() {
     const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/schedules');
+    return res.data.data;
+  },
+  async getContactMessages() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/contact-messages');
+    return res.data.data;
+  },
+  async replyContactMessage(id: number, status: string, adminReply: string) {
+    const res = await apiClient.put<ApiResponse<Record<string, unknown>>>(`/admin/contact-messages/${id}/reply`, { status, adminReply });
+    return res.data.data;
+  },
+  async getEmailLogs() {
+    const res = await apiClient.get<ApiResponse<Array<Record<string, unknown>>>>('/admin/email-logs');
+    return res.data.data;
+  },
+  async sendTestEmail(payload: { toEmail?: string; subject?: string; message?: string }) {
+    const res = await apiClient.post<ApiResponse<{ status: string; recipient: string }>>('/admin/test-email', payload);
     return res.data.data;
   },
 };

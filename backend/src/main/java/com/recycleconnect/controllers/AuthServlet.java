@@ -61,8 +61,35 @@ public class AuthServlet extends BaseServlet {
                 case "/login" -> {
                     LoginRequest body = JsonUtil.readBody(req, LoginRequest.class);
                     UserDto loggedIn = registry(req).getAuthService().login(body, getClientIp(req));
-                    establishAuthenticatedSession(req, resp, loggedIn, secureCookie);
-                    JsonUtil.writeSuccess(resp, 200, "Logged in successfully", loggedIn);
+                    if (loggedIn.isTwoFactorRequired()) {
+                        JsonUtil.writeSuccess(resp, 200, "Two-factor verification code sent to your email", loggedIn);
+                    } else {
+                        establishAuthenticatedSession(req, resp, loggedIn, secureCookie);
+                        JsonUtil.writeSuccess(resp, 200, "Logged in successfully", loggedIn);
+                    }
+                }
+                case "/verify-2fa" -> {
+                    @SuppressWarnings("unchecked")
+                    Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                    UserDto verified = registry(req).getAuthService()
+                            .verifyTwoFactor(body.get("challengeToken"), body.get("code"), getClientIp(req));
+                    establishAuthenticatedSession(req, resp, verified, secureCookie);
+                    JsonUtil.writeSuccess(resp, 200, "Two-factor authentication verified", verified);
+                }
+                case "/verify-email" -> {
+                    @SuppressWarnings("unchecked")
+                    Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                    UserDto updated = registry(req).getAuthService()
+                            .verifyEmail(body.get("token"), body.get("email"), body.get("code"), getClientIp(req));
+                    JsonUtil.writeSuccess(resp, 200, "Email verified successfully", updated);
+                }
+                case "/resend-verification" -> {
+                    @SuppressWarnings("unchecked")
+                    Map<String, String> body = JsonUtil.readBody(req, Map.class);
+                    HttpSession s = req.getSession(false);
+                    Long uid = (s != null && s.getAttribute(AuthenticationFilter.SESSION_USER_ID) instanceof Long l) ? l : null;
+                    registry(req).getAuthService().resendVerification(uid, body != null ? body.get("email") : null);
+                    JsonUtil.writeSuccess(resp, 200, "If the account needs verification, a new verification email has been sent.", Map.of("sent", true));
                 }
                 case "/logout" -> {
                     HttpSession session = req.getSession(false);
@@ -89,6 +116,30 @@ public class AuthServlet extends BaseServlet {
                     Map<String, String> body = JsonUtil.readBody(req, Map.class);
                     registry(req).getAuthService().resetPassword(body.get("token"), body.get("newPassword"));
                     JsonUtil.writeSuccess(resp, 200, "Password has been reset successfully", null);
+                }
+                default -> throw new NotFoundException("Auth endpoint not found");
+            }
+        });
+    }
+
+    @Override
+    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        handle(resp, () -> {
+            User current = requireAuth(req);
+            String path = req.getPathInfo() != null ? req.getPathInfo() : "";
+            @SuppressWarnings("unchecked")
+            Map<String, Object> body = JsonUtil.readBody(req, Map.class);
+            switch (path) {
+                case "/2fa" -> {
+                    boolean enabled = body.get("enabled") instanceof Boolean b && b;
+                    UserDto updated = registry(req).getAuthService().toggleTwoFactor(current.getId(), enabled, getClientIp(req));
+                    JsonUtil.writeSuccess(resp, 200,
+                            enabled ? "Email 2FA enabled" : "Email 2FA disabled", updated);
+                }
+                case "/email-preferences" -> {
+                    boolean enabled = !(body.get("emailNotificationsEnabled") instanceof Boolean b) || b;
+                    UserDto updated = registry(req).getAuthService().updateEmailPreferences(current.getId(), enabled);
+                    JsonUtil.writeSuccess(resp, 200, "Email notification preferences updated", updated);
                 }
                 default -> throw new NotFoundException("Auth endpoint not found");
             }

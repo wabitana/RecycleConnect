@@ -15,6 +15,7 @@ import com.recycleconnect.exceptions.ValidationException;
 import com.recycleconnect.models.Material;
 import com.recycleconnect.models.MaterialCategory;
 import com.recycleconnect.models.MaterialImage;
+import com.recycleconnect.repositories.ContactAndEmailRepository;
 import com.recycleconnect.repositories.MaterialCategoryRepository;
 import com.recycleconnect.repositories.MaterialRepository;
 import com.recycleconnect.utils.FileStorageService;
@@ -22,20 +23,34 @@ import com.recycleconnect.validators.InputValidator;
 
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class MaterialService {
     private final MaterialRepository materialRepository;
     private final MaterialCategoryRepository categoryRepository;
     private final FileStorageService fileStorageService;
+    private final NotificationService notificationService;
+    private final ContactAndEmailRepository contactAndEmailRepository;
+    private final EmailService emailService;
 
     public MaterialService(MaterialRepository materialRepository, MaterialCategoryRepository categoryRepository,
                            FileStorageService fileStorageService) {
+        this(materialRepository, categoryRepository, fileStorageService, null, null, null);
+    }
+
+    public MaterialService(MaterialRepository materialRepository, MaterialCategoryRepository categoryRepository,
+                           FileStorageService fileStorageService, NotificationService notificationService,
+                           ContactAndEmailRepository contactAndEmailRepository, EmailService emailService) {
         this.materialRepository = materialRepository;
         this.categoryRepository = categoryRepository;
         this.fileStorageService = fileStorageService;
+        this.notificationService = notificationService;
+        this.contactAndEmailRepository = contactAndEmailRepository;
+        this.emailService = emailService;
     }
 
     public List<MaterialCategory> getCategories(boolean activeOnly) {
@@ -94,7 +109,45 @@ public class MaterialService {
         m.setCollectionInstructions(InputValidator.clean(req.getCollectionInstructions()));
         m.setAvailabilityStatus(MaterialAvailability.AVAILABLE);
         m.setFeatured(false);
-        return materialRepository.create(m);
+        Material created = materialRepository.create(m);
+        if (emailService != null) {
+            emailService.sendMaterialPostedEmail(
+                    ownerId,
+                    created.getId(),
+                    created.getTitle(),
+                    created.getCity(),
+                    created.getQuantity() + " " + created.getUnit()
+            );
+        }
+        if (notificationService != null && contactAndEmailRepository != null) {
+            List<Map<String, Object>> matches = contactAndEmailRepository.findMatchingSavedSearchSubscribers(
+                    created.getCategoryId(),
+                    created.getCity(),
+                    created.getTitle(),
+                    created.getDescription(),
+                    created.getExpectedPrice(),
+                    created.getQuantity(),
+                    ownerId
+            );
+            Set<Long> alertedUsers = new HashSet<>();
+            for (Map<String, Object> match : matches) {
+                long subscriberId = ((Number) match.get("user_id")).longValue();
+                if (!alertedUsers.add(subscriberId)) {
+                    continue;
+                }
+                String alertName = match.get("name") != null ? match.get("name").toString() : "Saved Search";
+                notificationService.notify(
+                        subscriberId,
+                        "SAVED_SEARCH_MATCH",
+                        "New match for \"" + alertName + "\": " + created.getTitle(),
+                        "A new " + created.getQuantity() + " " + created.getUnit() + " listing in "
+                                + created.getCity() + " matches your saved search alert.",
+                        "MATERIAL",
+                        created.getId()
+                );
+            }
+        }
+        return created;
     }
 
     public Material updateMaterial(long materialId, long actorId, UserRole actorRole, MaterialCreateRequest req) {

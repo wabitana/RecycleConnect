@@ -10,6 +10,8 @@ import { MaterialDetailsPage } from './pages/public/MaterialDetailsPage';
 import { MarketHubPage } from './pages/public/MarketHubPage';
 import { LoginPage } from './pages/public/LoginPage';
 import { RegisterPage } from './pages/public/RegisterPage';
+import { VerifyEmailPage } from './pages/public/VerifyEmailPage';
+import { ContactPage } from './pages/public/ContactPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/public/PasswordResetPages';
 import { PrivacyPage, TermsPage } from './pages/public/LegalPages';
 import { ProfilePage } from './pages/shared/ProfilePage';
@@ -58,6 +60,8 @@ export const AppRoutes: React.FC = () => (
     <Route path="/market-hub" element={<MarketHubPage />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
+    <Route path="/verify-email" element={<VerifyEmailPage />} />
+    <Route path="/contact" element={<ContactPage />} />
     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
     <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/privacy" element={<PrivacyPage />} />

@@ -22,12 +22,17 @@ public class UserDto {
     private String avatarUrl;
     private AccountStatus accountStatus;
     private boolean emailVerified;
+    private boolean twoFactorEnabled;
+    private boolean emailNotificationsEnabled;
     private Instant lastLoginAt;
     private Instant createdAt;
     private Long companyId;
     private String companyName;
     private VerificationStatus companyVerificationStatus;
     private String csrfToken;
+    private boolean twoFactorRequired;
+    private String challengeToken;
+    private String maskedEmail;
 
     public static UserDto fromUser(User user) {
         UserDto dto = new UserDto();
@@ -44,6 +49,8 @@ public class UserDto {
         dto.setAvatarUrl(user.getAvatarUrl());
         dto.setAccountStatus(user.getAccountStatus());
         dto.setEmailVerified(user.isEmailVerified());
+        dto.setTwoFactorEnabled(user.isTwoFactorEnabled());
+        dto.setEmailNotificationsEnabled(user.isEmailNotificationsEnabled());
         dto.setLastLoginAt(user.getLastLoginAt());
         dto.setCreatedAt(user.getCreatedAt());
         return dto;
@@ -97,6 +104,12 @@ public class UserDto {
     public boolean isEmailVerified() { return emailVerified; }
     public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
 
+    public boolean isTwoFactorEnabled() { return twoFactorEnabled; }
+    public void setTwoFactorEnabled(boolean twoFactorEnabled) { this.twoFactorEnabled = twoFactorEnabled; }
+
+    public boolean isEmailNotificationsEnabled() { return emailNotificationsEnabled; }
+    public void setEmailNotificationsEnabled(boolean emailNotificationsEnabled) { this.emailNotificationsEnabled = emailNotificationsEnabled; }
+
     public Instant getLastLoginAt() { return lastLoginAt; }
     public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
 
@@ -105,6 +118,15 @@ public class UserDto {
 
     public Long getCompanyId() { return companyId; }
     public void setCompanyId(Long companyId) { this.companyId = companyId; }
+
+    public boolean isTwoFactorRequired() { return twoFactorRequired; }
+    public void setTwoFactorRequired(boolean twoFactorRequired) { this.twoFactorRequired = twoFactorRequired; }
+
+    public String getChallengeToken() { return challengeToken; }
+    public void setChallengeToken(String challengeToken) { this.challengeToken = challengeToken; }
+
+    public String getMaskedEmail() { return maskedEmail; }
+    public void setMaskedEmail(String maskedEmail) { this.maskedEmail = maskedEmail; }
 
     public String getCompanyName() { return companyName; }
     public void setCompanyName(String companyName) { this.companyName = companyName; }

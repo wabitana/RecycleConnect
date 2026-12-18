@@ -101,6 +101,17 @@ Validation failures return `422 Unprocessable Entity` with a field-keyed `errors
 - `GET /api/admin/reviews` | `DELETE /api/admin/reviews/{id}` — Review moderation.
 - `GET /api/admin/support-tickets` | `PUT /api/admin/support-tickets/{id}/reply` — Support helpdesk triage.
 - `GET /api/admin/impact-certificates` | `GET /api/admin/webhooks` | `GET /api/admin/schedules` — Platform-wide oversight.
+- `GET /api/admin/contact-messages` | `PUT /api/admin/contact-messages/{id}/reply` — Public Contact Us inbox & email replies.
+- `GET /api/admin/email-logs` | `POST /api/admin/test-email` — SMTP email audit history and live SMTP test trigger.
+
+## Email Verification, 2FA, Preferences & Public Contact Endpoints
+
+- `POST /api/auth/verify-email` — Verify user email via URL token (`token`) or `email` + 6-digit `code`.
+- `POST /api/auth/resend-verification` — Issue a fresh email verification link & 6-digit OTP code.
+- `POST /api/auth/verify-2fa` — Complete login for 2FA-enabled accounts using `challengeToken` and emailed 6-digit `code`.
+- `PUT /api/auth/2fa` — Enable/disable email two-factor authentication (`{ "enabled": true|false }`).
+- `PUT /api/auth/email-preferences` — Enable/pause event email alerts (`{ "emailNotificationsEnabled": true|false }`).
+- `POST /api/public/contact` — Submit public Contact Us inquiry (stored in `contact_messages`, forwarded to support inbox, and confirmed by email).
 
 ## Circular Ecosystem API (`/api/ecosystem/*`)
 

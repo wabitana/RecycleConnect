@@ -127,6 +127,42 @@ public class AppConfig {
         return get("ADMIN_BOOTSTRAP_NAME", "System Administrator");
     }
 
+    public boolean isSmtpEnabled() {
+        return Boolean.parseBoolean(get("SMTP_ENABLED", "false"))
+                && !getSmtpUsername().isBlank()
+                && !getSmtpPassword().isBlank();
+    }
+
+    public String getSmtpHost() {
+        return get("SMTP_HOST", "smtp.gmail.com");
+    }
+
+    public int getSmtpPort() {
+        return Integer.parseInt(get("SMTP_PORT", "587"));
+    }
+
+    public String getSmtpUsername() {
+        return get("SMTP_USERNAME", "");
+    }
+
+    public String getSmtpPassword() {
+        return get("SMTP_PASSWORD", "");
+    }
+
+    public String getSmtpFromEmail() {
+        String from = get("SMTP_FROM_EMAIL", "");
+        return from.isBlank() ? getSmtpUsername() : from;
+    }
+
+    public String getSmtpFromName() {
+        return get("SMTP_FROM_NAME", "RecycleConnect Ethiopia");
+    }
+
+    public String getSupportInboxEmail() {
+        String inbox = get("SUPPORT_INBOX_EMAIL", "");
+        return inbox.isBlank() ? getSmtpFromEmail() : inbox;
+    }
+
     public boolean isSeedDemoData() {
         return "development".equalsIgnoreCase(getAppEnv())
                 && Boolean.parseBoolean(get("SEED_DEMO_DATA", "false"));

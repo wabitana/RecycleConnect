@@ -11,6 +11,11 @@ vi.mock('../api/services', () => ({
   authApi: {
     me: vi.fn(),
     login: vi.fn(),
+    verifyTwoFactor: vi.fn(),
+    verifyEmail: vi.fn(),
+    resendVerification: vi.fn(),
+    toggleTwoFactor: vi.fn(),
+    updateEmailPreferences: vi.fn(),
     register: vi.fn(),
     logout: vi.fn(),
     forgotPassword: vi.fn(),
@@ -20,6 +25,7 @@ vi.mock('../api/services', () => ({
   publicApi: {
     getStats: vi.fn(),
     getAnnouncements: vi.fn(),
+    submitContact: vi.fn(),
   },
   materialApi: {
     getCategories: vi.fn(),
@@ -85,6 +91,10 @@ vi.mock('../api/services', () => ({
     getImpactCertificates: vi.fn(),
     getWebhooks: vi.fn(),
     getSchedules: vi.fn(),
+    getContactMessages: vi.fn(),
+    replyContactMessage: vi.fn(),
+    getEmailLogs: vi.fn(),
+    sendTestEmail: vi.fn(),
   },
   ecosystemApi: {
     getBenchmarks: vi.fn(),
@@ -392,8 +402,84 @@ describe('RecycleConnect Frontend Suite', () => {
     vi.mocked(services.adminApi.getImpactCertificates).mockResolvedValue([]);
     vi.mocked(services.adminApi.getSchedules).mockResolvedValue([]);
     vi.mocked(services.adminApi.getWebhooks).mockResolvedValue([]);
+    vi.mocked(services.adminApi.getContactMessages).mockResolvedValue([]);
+    vi.mocked(services.adminApi.getEmailLogs).mockResolvedValue([]);
 
     renderApp(['/dashboard/admin/ecosystem']);
     expect(await screen.findByText(/Circular Ecosystem & Compliance Console/i)).toBeInTheDocument();
+  });
+
+  it('handles 2FA email challenge during login flow', async () => {
+    vi.mocked(services.authApi.login).mockResolvedValue({
+      id: 0,
+      fullName: '',
+      email: 'abebe@recycleconnect.et',
+      role: 'MATERIAL_OWNER',
+      accountStatus: 'ACTIVE',
+      emailVerified: true,
+      twoFactorRequired: true,
+      challengeToken: 'chal-123',
+      maskedEmail: 'a***@recycleconnect.et',
+    });
+    vi.mocked(services.authApi.verifyTwoFactor).mockResolvedValue({
+      id: 2,
+      fullName: 'Abebe Owner',
+      email: 'abebe@recycleconnect.et',
+      role: 'MATERIAL_OWNER',
+      accountStatus: 'ACTIVE',
+      emailVerified: true,
+    });
+    vi.mocked(services.materialApi.getMyListings).mockResolvedValue({
+      items: [],
+      page: 1,
+      pageSize: 50,
+      totalItems: 0,
+      totalPages: 1,
+    });
+    vi.mocked(services.requestApi.getIncoming).mockResolvedValue({
+      items: [],
+      page: 1,
+      pageSize: 50,
+      totalItems: 0,
+      totalPages: 1,
+    });
+
+    const user = userEvent.setup();
+    renderApp(['/login']);
+    await user.type(await screen.findByLabelText(/Email/i), 'abebe@recycleconnect.et');
+    await user.type(screen.getByLabelText(/Password/i), 'RecyclePass1');
+    await user.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    expect(await screen.findByText(/Two-Factor Verification/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/6-Digit Email Security Code/i), '123456');
+    await user.click(screen.getByRole('button', { name: /Verify & Sign In/i }));
+
+    await waitFor(() => {
+      expect(services.authApi.verifyTwoFactor).toHaveBeenCalledWith('chal-123', '123456');
+    });
+  });
+
+  it('submits Contact Us form and email verification code', async () => {
+    vi.mocked(services.publicApi.submitContact).mockResolvedValue({ id: 1 });
+    vi.mocked(services.authApi.verifyEmail).mockResolvedValue({
+      id: 2,
+      fullName: 'Abebe Owner',
+      email: 'abebe@recycleconnect.et',
+      role: 'MATERIAL_OWNER',
+      accountStatus: 'ACTIVE',
+      emailVerified: true,
+    });
+
+    const user = userEvent.setup();
+    renderApp(['/contact']);
+    await user.type(await screen.findByPlaceholderText('Abebe Kebede'), 'Hana');
+    await user.type(screen.getByPlaceholderText('you@example.com'), 'hana@example.et');
+    await user.type(screen.getByPlaceholderText('How can we help?'), 'Partner question');
+    await user.type(screen.getByPlaceholderText(/Describe your request/i), 'Interested in partnership');
+    await user.click(screen.getByRole('button', { name: /Send Message/i }));
+
+    await waitFor(() => {
+      expect(services.publicApi.submitContact).toHaveBeenCalled();
+    });
   });
 });

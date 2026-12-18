@@ -75,6 +75,11 @@ export interface User {
   avatarUrl?: string;
   accountStatus: AccountStatus;
   emailVerified: boolean;
+  twoFactorEnabled?: boolean;
+  emailNotificationsEnabled?: boolean;
+  twoFactorRequired?: boolean;
+  challengeToken?: string;
+  maskedEmail?: string;
   lastLoginAt?: string;
   createdAt?: string;
   companyId?: number;

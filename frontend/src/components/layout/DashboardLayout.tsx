@@ -147,7 +147,19 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 animate-fade-in-up">{children}</main>
+        <main className="flex-1 min-w-0 animate-fade-in-up">
+          {user && !user.emailVerified && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+              <span>
+                <strong>Verify your email:</strong> Confirm <strong>{user.email}</strong> to earn +25 Eco-Points and unlock Email 2FA protection.
+              </span>
+              <NavLink to="/verify-email" className="font-bold text-amber-950 underline">
+                Enter Verification Code &rarr;
+              </NavLink>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

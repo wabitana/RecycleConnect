@@ -20,6 +20,7 @@ public final class TestDatabaseHelper {
         Path tempUploadDir = Files.createTempDirectory("rc-test-uploads-");
 
         System.setProperty("APP_ENV", "test");
+        System.setProperty("SMTP_ENABLED", "false");
         System.setProperty("UPLOAD_DIRECTORY", tempUploadDir.toString());
         System.setProperty("DB_URL", "jdbc:h2:mem:" + dbName + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1");
 

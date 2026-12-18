@@ -410,6 +410,78 @@ class RecycleConnectIntegrationTest {
         assertEquals("RESOLVED", replied.get("status"));
     }
 
+    @Test
+    void emailVerificationTwoFactorContactAndSavedSearchAlerts() {
+        User admin = createAdmin();
+        UserDto collector = registerUser("Mekdes Collector", "mekdes@example.et", "INDIVIDUAL_COLLECTOR", "Addis Ababa");
+        assertFalse(collector.isEmailVerified());
+
+        // 2FA cannot be enabled before email verification
+        assertThrows(ValidationException.class, () ->
+                registry.getAuthService().toggleTwoFactor(collector.getId(), true, "127.0.0.1"));
+
+        // Verify email via token stored directly for deterministic test verification
+        String testVerifyToken = "test-email-verify-token-2026";
+        String testCode = "482913";
+        try {
+            var md = java.security.MessageDigest.getInstance("SHA-256");
+            String tokenHash = java.util.Base64.getEncoder().encodeToString(md.digest(testVerifyToken.getBytes(StandardCharsets.UTF_8)));
+            String codeHash = java.util.Base64.getEncoder().encodeToString(md.digest(testCode.getBytes(StandardCharsets.UTF_8)));
+            registry.getUserRepository().createEmailVerificationToken(
+                    collector.getId(), tokenHash, codeHash, java.time.Instant.now().plusSeconds(3600));
+        } catch (Exception ex) {
+            fail(ex);
+        }
+
+        UserDto verified = registry.getAuthService().verifyEmail(null, "mekdes@example.et", testCode, "127.0.0.1");
+        assertTrue(verified.isEmailVerified());
+
+        // Now collector enables Email 2FA -> login issues challenge instead of direct auth
+        UserDto with2fa = registry.getAuthService().toggleTwoFactor(collector.getId(), true, "127.0.0.1");
+        assertTrue(with2fa.isTwoFactorEnabled());
+
+        LoginRequest login = new LoginRequest();
+        login.setEmail("mekdes@example.et");
+        login.setPassword("RecyclePass1");
+        UserDto challenge = registry.getAuthService().login(login, "127.0.0.1");
+        assertTrue(challenge.isTwoFactorRequired());
+        assertNotNull(challenge.getChallengeToken());
+
+        // Invalid 6-digit 2FA OTP must fail
+        assertThrows(UnauthorizedException.class, () ->
+                registry.getAuthService().verifyTwoFactor(challenge.getChallengeToken(), "000000", "127.0.0.1"));
+
+        // Email preference toggle
+        UserDto prefOff = registry.getAuthService().updateEmailPreferences(collector.getId(), false);
+        assertFalse(prefOff.isEmailNotificationsEnabled());
+        registry.getAuthService().updateEmailPreferences(collector.getId(), true);
+
+        // Saved search alert triggers notification & email log when matching material is posted
+        long catId = registry.getCategoryRepository().findAll(true).get(0).getId();
+        registry.getEcosystemService().createSavedSearch(collector.getId(),
+                java.util.Map.of("name", "Addis PET Alert", "keyword", "Crystal PET", "categoryId", catId, "city", "Addis Ababa"));
+        UserDto owner = registerUser("Bereket Owner", "bereket@example.et", "MATERIAL_OWNER", "Addis Ababa");
+        registry.getMaterialService().createMaterial(owner.getId(), UserRole.MATERIAL_OWNER,
+                sampleMaterial(catId, "Crystal PET Bales", "400"));
+
+        var collectorNotifs = registry.getNotificationService().getUserNotifications(collector.getId(), 10);
+        assertTrue(((Number) collectorNotifs.get("unreadCount")).longValue() >= 1L);
+
+        // Contact form persistence & reply + email logs created
+        var savedContact = registry.getContactAndEmailRepository().createContactMessage(
+                "Hana Guest", "hana@example.et", "+251911778899",
+                "Bulk pickup inquiry", "PARTNERSHIP", "Need weekly cardboard pickup.", null);
+        long contactId = ((Number) savedContact.get("id")).longValue();
+        var repliedContact = registry.getContactAndEmailRepository().replyContactMessage(
+                contactId, "REPLIED", "We will schedule pickup.", admin.getId());
+        assertEquals("REPLIED", repliedContact.get("status"));
+        registry.getEmailService().sendContactFormEmails(
+                contactId, "Hana Guest", "hana@example.et", "+251911778899",
+                "PARTNERSHIP", "Bulk pickup inquiry", "Need weekly cardboard pickup.");
+
+        assertFalse(registry.getContactAndEmailRepository().listEmailLogs(20).isEmpty());
+    }
+
     private UserDto registerUser(String name, String email, String role, String city) {
         RegisterRequest req = new RegisterRequest();
         req.setFullName(name);

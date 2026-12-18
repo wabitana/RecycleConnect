@@ -1,5 +1,6 @@
 package com.recycleconnect.services;
 
+import com.recycleconnect.config.AppConfig;
 import com.recycleconnect.enums.UserRole;
 import com.recycleconnect.enums.VerificationStatus;
 import com.recycleconnect.exceptions.BadRequestException;
@@ -12,6 +13,7 @@ import com.recycleconnect.models.MaterialRequest;
 import com.recycleconnect.models.User;
 import com.recycleconnect.repositories.AuditLogRepository;
 import com.recycleconnect.repositories.CompanyRepository;
+import com.recycleconnect.repositories.ContactAndEmailRepository;
 import com.recycleconnect.repositories.EcosystemRepository;
 import com.recycleconnect.repositories.MaterialRepository;
 import com.recycleconnect.repositories.MaterialRequestRepository;
@@ -35,6 +37,9 @@ public class EcosystemService {
     private final CompanyRepository companyRepo;
     private final NotificationService notificationService;
     private final AuditLogRepository auditLogRepo;
+    private EmailService emailService;
+    private ContactAndEmailRepository contactRepo;
+    private AppConfig appConfig;
 
     public EcosystemService(EcosystemRepository ecoRepo, MaterialRepository materialRepo,
                             MaterialRequestRepository requestRepo, CompanyRepository companyRepo,
@@ -45,6 +50,12 @@ public class EcosystemService {
         this.companyRepo = companyRepo;
         this.notificationService = notificationService;
         this.auditLogRepo = auditLogRepo;
+    }
+
+    public void setEmailDependencies(EmailService emailService, ContactAndEmailRepository contactRepo, AppConfig appConfig) {
+        this.emailService = emailService;
+        this.contactRepo = contactRepo;
+        this.appConfig = appConfig;
     }
 
     // --- Environmental Impact Calculator (Category-Aware) ---
@@ -373,6 +384,11 @@ public class EcosystemService {
             throw new ForbiddenException("Only the material owner can sign handoff");
         }
         ecoRepo.updateManifestOwnerSignoff(requestId, notes);
+        long reqUserId = ((Number) m.get("requester_id")).longValue();
+        notificationService.notify(reqUserId, "MANIFEST_SIGNED",
+                "Owner signed E-Manifest #" + m.get("manifest_number"),
+                "The material owner signed the digital handoff manifest. Proceed with pickup verification.",
+                "REQUEST", requestId);
         return ecoRepo.findManifestByRequestId(requestId).orElseThrow();
     }
 
@@ -387,6 +403,11 @@ public class EcosystemService {
         boolean safety = !(body.get("safetyChecklistPassed") instanceof Boolean b) || b;
         String notes = stringVal(body.get("inspectionNotes"), null);
         ecoRepo.updateManifestCollectorHandoff(requestId, vehicleId, driver, coords, safety, notes);
+        long ownerId = ((Number) m.get("owner_id")).longValue();
+        notificationService.notify(ownerId, "MANIFEST_IN_TRANSIT",
+                "Pickup started: E-Manifest #" + m.get("manifest_number"),
+                "Collector completed pickup safety checklist" + (driver != null ? " (Driver: " + driver + ")" : "") + ".",
+                "REQUEST", requestId);
         return ecoRepo.findManifestByRequestId(requestId).orElseThrow();
     }
 
@@ -410,6 +431,11 @@ public class EcosystemService {
         String notes = stringVal(body.get("inspectionNotes"), null);
         String status = "REJECTED".equals(grade) ? "DISPUTED" : "WEIGHED";
         ecoRepo.updateManifestWeighbridge(requestId, gross, tare, net, contam, grade, notes, status);
+        long ownerId = ((Number) m.get("owner_id")).longValue();
+        notificationService.notify(ownerId, "MANIFEST_WEIGHED",
+                "Weighbridge ticket recorded: " + net + " kg net (" + grade + ")",
+                "Facility weighed shipment #" + m.get("manifest_number") + " at " + net + " kg net weight with grade " + grade + ".",
+                "REQUEST", requestId);
         return ecoRepo.findManifestByRequestId(requestId).orElseThrow();
     }
 
@@ -568,7 +594,20 @@ public class EcosystemService {
         if (subject.isBlank() || desc.isBlank()) throw new BadRequestException("Subject and description are required");
         String cat = stringVal(body.get("category"), "GENERAL").toUpperCase();
         String priority = stringVal(body.get("priority"), "MEDIUM").toUpperCase();
-        return ecoRepo.createTicket(userId, subject, cat, priority, desc);
+        Map<String, Object> created = ecoRepo.createTicket(userId, subject, cat, priority, desc);
+        notificationService.notify(userId, "SUPPORT_TICKET_OPENED",
+                "Support Ticket Opened: " + subject,
+                "Your support ticket #" + created.get("id") + " (" + priority + ") has been logged. Our team will respond soon.",
+                "SUPPORT", ((Number) created.get("id")).longValue());
+        if (emailService != null && appConfig != null) {
+            String inbox = appConfig.getSupportInboxEmail();
+            if (inbox != null && !inbox.isBlank()) {
+                emailService.sendAsync(inbox, "[Support Ticket #" + created.get("id") + "] " + subject,
+                        "SUPPORT_TICKET_ADMIN",
+                        "<p>New support ticket submitted by user #" + userId + " (Priority: " + priority + "):</p><p>" + desc + "</p>");
+            }
+        }
+        return created;
     }
 
     // --- Admin Ecosystem Operations ---
@@ -577,7 +616,14 @@ public class EcosystemService {
         ecoRepo.updateManifestStatus(reqId, status.toUpperCase(), notes);
         auditLogRepo.log(admin.getId(), admin.getEmail(), "MANIFEST_" + status.toUpperCase(), "MANIFEST", reqId,
                 "Admin updated manifest for request #" + reqId + " to " + status, ip);
-        return ecoRepo.findManifestByRequestId(reqId).orElseThrow();
+        var updated = ecoRepo.findManifestByRequestId(reqId).orElseThrow();
+        long ownerId = ((Number) updated.get("owner_id")).longValue();
+        long requesterId = ((Number) updated.get("requester_id")).longValue();
+        notificationService.notify(ownerId, "MANIFEST_AUDIT", "Manifest #" + updated.get("manifest_number") + " " + status,
+                "An administrator updated your collection manifest status to " + status + ".", "REQUEST", reqId);
+        notificationService.notify(requesterId, "MANIFEST_AUDIT", "Manifest #" + updated.get("manifest_number") + " " + status,
+                "An administrator updated your collection manifest status to " + status + ".", "REQUEST", reqId);
+        return updated;
     }
     public List<Map<String, Object>> adminListReviews() { return ecoRepo.listAllReviews(); }
     public void adminDeleteReview(long id, User admin, String ip) {
@@ -589,6 +635,11 @@ public class EcosystemService {
         var updated = ecoRepo.replyTicket(id, status.toUpperCase(), reply, admin.getId());
         auditLogRepo.log(admin.getId(), admin.getEmail(), "TICKET_UPDATED", "SUPPORT_TICKET", id,
                 "Updated support ticket #" + id + " to " + status, ip);
+        long ticketOwnerId = ((Number) updated.get("user_id")).longValue();
+        notificationService.notify(ticketOwnerId, "SUPPORT_TICKET_REPLY",
+                "Reply to Support Ticket #" + id,
+                "Admin response (" + status.toUpperCase() + "): " + (reply != null ? reply : "Status updated"),
+                "SUPPORT", id);
         return updated;
     }
     public List<Map<String, Object>> adminListCertificates() { return ecoRepo.listAllImpactCertificates(); }

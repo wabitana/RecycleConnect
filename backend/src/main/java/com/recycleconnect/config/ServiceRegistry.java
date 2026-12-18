@@ -3,6 +3,7 @@ package com.recycleconnect.config;
 import com.recycleconnect.repositories.AdminAnalyticsRepository;
 import com.recycleconnect.repositories.AuditLogRepository;
 import com.recycleconnect.repositories.CompanyRepository;
+import com.recycleconnect.repositories.ContactAndEmailRepository;
 import com.recycleconnect.repositories.ConversationRepository;
 import com.recycleconnect.repositories.EcosystemRepository;
 import com.recycleconnect.repositories.MaterialCategoryRepository;
@@ -17,6 +18,7 @@ import com.recycleconnect.services.AdminService;
 import com.recycleconnect.services.AuthService;
 import com.recycleconnect.services.CompanyService;
 import com.recycleconnect.services.EcosystemService;
+import com.recycleconnect.services.EmailService;
 import com.recycleconnect.services.MaterialRequestService;
 import com.recycleconnect.services.MaterialService;
 import com.recycleconnect.services.MessageService;
@@ -50,7 +52,9 @@ public class ServiceRegistry implements AutoCloseable {
     private final AuditLogRepository auditLogRepository;
     private final AdminAnalyticsRepository analyticsRepository;
     private final EcosystemRepository ecosystemRepository;
+    private final ContactAndEmailRepository contactAndEmailRepository;
 
+    private final EmailService emailService;
     private final NotificationService notificationService;
     private final AuthService authService;
     private final UserService userService;
@@ -83,14 +87,18 @@ public class ServiceRegistry implements AutoCloseable {
         this.auditLogRepository = new AuditLogRepository(dataSource);
         this.analyticsRepository = new AdminAnalyticsRepository(dataSource);
         this.ecosystemRepository = new EcosystemRepository(dataSource);
+        this.contactAndEmailRepository = new ContactAndEmailRepository(dataSource);
 
-        this.notificationService = new NotificationService(notificationRepository);
-        this.authService = new AuthService(dataSource, userRepository, companyRepository, auditLogRepository, appConfig);
+        this.emailService = new EmailService(appConfig, contactAndEmailRepository);
+        this.notificationService = new NotificationService(notificationRepository, emailService);
+        this.authService = new AuthService(dataSource, userRepository, companyRepository, auditLogRepository, appConfig, emailService);
         this.userService = new UserService(userRepository, companyRepository);
-        this.materialService = new MaterialService(materialRepository, categoryRepository, fileStorageService);
+        this.materialService = new MaterialService(materialRepository, categoryRepository, fileStorageService,
+                notificationService, contactAndEmailRepository, emailService);
         this.ecosystemService = new EcosystemService(
                 ecosystemRepository, materialRepository, requestRepository, companyRepository,
                 notificationService, auditLogRepository);
+        this.ecosystemService.setEmailDependencies(emailService, contactAndEmailRepository, appConfig);
         this.materialRequestService = new MaterialRequestService(
                 dataSource, materialRepository, requestRepository, companyRepository,
                 transactionRepository, conversationRepository, notificationService, ecosystemRepository, ecosystemService);
@@ -100,10 +108,13 @@ public class ServiceRegistry implements AutoCloseable {
         this.adminService = new AdminService(
                 analyticsRepository, userRepository, companyRepository, materialRepository,
                 categoryRepository, requestRepository, reportRepository, auditLogRepository, notificationService);
+        this.adminService.setEmailService(emailService);
     }
 
     public EcosystemRepository getEcosystemRepository() { return ecosystemRepository; }
     public EcosystemService getEcosystemService() { return ecosystemService; }
+    public ContactAndEmailRepository getContactAndEmailRepository() { return contactAndEmailRepository; }
+    public EmailService getEmailService() { return emailService; }
 
     public AppConfig getAppConfig() { return appConfig; }
     public DataSource getDataSource() { return dataSource; }
@@ -133,6 +144,7 @@ public class ServiceRegistry implements AutoCloseable {
 
     @Override
     public void close() {
+        emailService.close();
         if (dataSource instanceof HikariDataSource hds) {
             hds.close();
         }

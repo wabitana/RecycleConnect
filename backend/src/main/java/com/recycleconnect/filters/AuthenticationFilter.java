@@ -79,12 +79,16 @@ public class AuthenticationFilter implements Filter {
         if (path.startsWith("/api/health")
                 || path.equals("/api/auth/register")
                 || path.equals("/api/auth/login")
+                || path.equals("/api/auth/verify-2fa")
+                || path.equals("/api/auth/verify-email")
+                || path.equals("/api/auth/resend-verification")
                 || path.equals("/api/auth/logout")
                 || path.equals("/api/auth/forgot-password")
                 || path.equals("/api/auth/reset-password")
                 || path.equals("/api/auth/csrf")
                 || path.equals("/api/public/stats")
-                || path.equals("/api/public/announcements")) {
+                || path.equals("/api/public/announcements")
+                || path.equals("/api/public/contact")) {
             return true;
         }
         if ("GET".equalsIgnoreCase(method)) {

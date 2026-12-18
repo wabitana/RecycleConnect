@@ -7,7 +7,7 @@ import { Building2, Package, Truck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { extractApiError } from '../../api/client';
-import { Navbar, dashboardPathForRole } from '../../components/layout/Navbar';
+import { Navbar } from '../../components/layout/Navbar';
 
 const registerSchema = z
   .object({
@@ -61,8 +61,8 @@ export const RegisterPage: React.FC = () => {
     setServerError(null);
     try {
       const user = await registerAccount({ ...values, country: 'Ethiopia' });
-      showToast('Account registered successfully!', 'success');
-      navigate(dashboardPathForRole(user.role), { replace: true });
+      showToast('Account created! Please check your email for your 6-digit verification code.', 'success');
+      navigate('/verify-email', { state: { email: user.email }, replace: true });
     } catch (err) {
       setServerError(extractApiError(err).message);
     }

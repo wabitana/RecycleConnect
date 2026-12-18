@@ -81,6 +81,9 @@ export const Navbar: React.FC = () => {
           <NavLink to="/about" className={navLinkClass}>
             About
           </NavLink>
+          <NavLink to="/contact" className={navLinkClass}>
+            Contact
+          </NavLink>
           {user && (
             <NavLink to={dashboardPathForRole(user.role)} className={navLinkClass}>
               Dashboard
@@ -138,6 +141,9 @@ export const Navbar: React.FC = () => {
           </Link>
           <Link to="/about" onClick={() => setMobileOpen(false)} className="block rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-forest-50">
             About
+          </Link>
+          <Link to="/contact" onClick={() => setMobileOpen(false)} className="block rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-forest-50">
+            Contact
           </Link>
           {user ? (
             <>

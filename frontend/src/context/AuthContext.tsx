@@ -6,6 +6,7 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
+  verifyTwoFactor: (challengeToken: string, code: string) => Promise<User>;
   register: (payload: Record<string, unknown>) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -34,8 +35,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     const loggedIn = await authApi.login(email, password);
-    setUser(loggedIn);
+    if (!loggedIn.twoFactorRequired) {
+      setUser(loggedIn);
+    }
     return loggedIn;
+  };
+
+  const verifyTwoFactor = async (challengeToken: string, code: string) => {
+    const verified = await authApi.verifyTwoFactor(challengeToken, code);
+    setUser(verified);
+    return verified;
   };
 
   const register = async (payload: Record<string, unknown>) => {
@@ -53,7 +62,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, verifyTwoFactor, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
