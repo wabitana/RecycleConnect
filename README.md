@@ -242,3 +242,10 @@ Workflows in `.github/workflows/`:
 - [Business Workflows](docs/business-workflows.md)
 - [Testing Guide](docs/testing-guide.md)
 - [Postman Collection](postman/RecycleConnect.postman_collection.json)
+
+## **Group Members**
+
+**Name**
+
+- Webi Tena
+- Abinet Tsegaye
